@@ -83,11 +83,11 @@ const teamGrid = () => `<div class="teams">${Array.from({ length: S.phase === 's
 
 // ---- phone remote ----
 const phone = remote({ mute: () => A.mute(), onStatus: up => { if (up) toast('Phone remote is ready.'); render(); if (dlg.open && dlg.querySelector('[data-act=remote]')) refreshDlg(); }, info: () => {
-  const c = S.card && C(S.card.cid), on = S.phase !== 'setup', me = S.teams[S.turn], base = { play: on, muted, s: on ? `Round ${S.round}: ` + S.teams.map(t => `${t.name} ${t.medals}`).join(', ') : 'Midnight Olympics' };
+  const c = S.card && C(S.card.cid), on = S.phase !== 'setup', me = S.teams[S.turn], base = { play: on, muted, s: on ? `Round ${S.round}` : 'Midnight Olympics', teams: on ? S.teams.map((t, i) => ({ n: t.name, c: t.color, m: t.medals, on: S.phase === 'play' && i === S.turn })) : [], k: on && S.phase === 'play' ? me.color : '#ffd76a', ic: on ? '🎲' : '🏅' };
   if (!on) return { ...base, h: $('#stage').hidden ? 'Set up on the Mac' : 'TV game', d: $('#stage').hidden ? 'Add players and start the game there.' : '' };
-  if (S.phase === 'final') return { ...base, h: C(S.final.cid)?.title ?? 'Sudden death', d: S.final.locked ? 'Who won?' : 'Type the bets on the Mac, then lock them.' };
-  if (S.phase === 'over') return { ...base, h: 'Happy New Year', d: '' };
-  if (c && !busy) return { ...base, h: c.title, d: [S.card.actors, S.card.rivals ?? []].filter(x => x.length).map(x => x.map(i => P(i)?.name).join(', ')).join(' vs ') + (S.card.actors.length ? ': ' : '') + c.text };
+  if (S.phase === 'final') return { ...base, ic: '🎆', h: C(S.final.cid)?.title ?? 'Sudden death', d: S.final.locked ? 'Who won?' : 'Type the bets on the Mac, then lock them.' };
+  if (S.phase === 'over') return { ...base, ic: '🎆', h: 'Happy New Year', d: '' };
+  if (c && !busy) return { ...base, k: CATS[S.card.kind].color, ic: CATS[S.card.kind].icon, h: c.title, d: [S.card.actors, S.card.rivals ?? []].filter(x => x.length).map(x => x.map(i => P(i)?.name).join(', ')).join(' vs ') + (S.card.actors.length ? ': ' : '') + c.text };
   return { ...base, h: !busy && !S.card && !S.newsSeen && S.news ? newsOf().title : me.name + ' is up', d: '' };
 } });
 const phoneBtn = () => btn('remote', phone.on ? (phone.up ? 'Phone remote on' : 'Phone remote: start the helper') : 'Phone remote', { p: phone.on });

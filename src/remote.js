@@ -16,7 +16,7 @@ export function remote({ info, mute, onStatus }) {
     const list = root ? [...root.querySelectorAll(sel)].filter(b => seen(b) && !SKIP.includes(b.dataset.act)).slice(0, 24) : [];
     const b = list.map((e, i) => { const c = e.cloneNode(true), sm = c.querySelector('small'), k = e.dataset.act ?? e.dataset.tv ?? e.dataset.cn ?? e.dataset.dr; c.querySelectorAll('small, kbd').forEach(x => x.remove()); const big = /\b(go|pri)\b/.test(e.className), x = !big && (MINOR.includes(k) || MINOR.includes(k + ':' + e.dataset.v));
       return { i, t: c.textContent.trim(), s: sm?.textContent.trim(), m: big || undefined, x: x || undefined, c: e.style.getPropertyValue('--c').trim() || undefined }; });
-    return { list, v: { s: g.s, h, d: d || (list.length || !g.play ? '' : 'Hang on...'), b: [...b, { i: 'mute', t: g.muted ? 'Sound is off' : 'Sound is on', x: 1 }] } };
+    return { list, v: { s: g.s, teams: g.teams, k: g.k, ic: $('#cans') ? '🍺' : g.ic, h, d: d || (list.length || !g.play ? '' : 'Hang on...'), b: [...b, { i: 'mute', t: g.muted ? 'Sound is off' : 'Sound is on', x: 1 }] } };
   }
   const view = () => { const { list, v } = look(), t = JSON.stringify(v); if (t !== sent) { sent = t; rev++; } els = list; return { r: rev, ...v }; };
   async function beat() {
