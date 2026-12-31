@@ -12,7 +12,6 @@ export const DECKS = {
   act: W('Walking in on your parents|Sneaking out after a hookup|Getting a wax|Peeing in the ocean|Being too drunk to find your keys|A terrible lap dance|Sending a text to the wrong person|Clogging a toilet at a party|Putting on skinny jeans|A proctologist|Giving birth|Getting kicked out of a club|Fighting a goose|Pretending to be sober|Trying to unhook a bra|Bombing at stand-up|A prison visit|Stepping on a Lego|Pole dancing for the first time|A bad massage|Holding in a fart on a date|Getting tased|Milking a cow|Being caught in a lie|Throwing up in a purse|A stage five clinger|Riding a mechanical bull|Seeing your ex at the grocery store'),
   emoji: [['🦁👑', 'The Lion King'], ['🚢🧊💔', 'Titanic'], ['🕷️🧑', 'Spider-Man'], ['👻🚫', 'Ghostbusters'], ['🐟🔍', 'Finding Nemo'], ['🧙‍♂️💍🌋', 'The Lord of the Rings'], ['🦖🏞️', 'Jurassic Park'], ['🤡🎈', 'It'], ['👠👸🕛', 'Cinderella'], ['🐼🥋', 'Kung Fu Panda'], ['🍫🏭', 'Charlie and the Chocolate Factory'], ['🦈🌊', 'Jaws'], ['🎩🐇🕳️', 'Alice in Wonderland'], ['🐀👨‍🍳', 'Ratatouille'], ['👽📞🏠', 'E.T.'], ['🏠🎈👴', 'Up'], ['😴💭🌀', 'Inception'], ['💊🔴🔵', 'The Matrix'], ['🐺💵', 'The Wolf of Wall Street'], ['👰🔪', 'Kill Bill'], ['🐝🎬', 'Bee Movie'], ['❄️👸⛄', 'Frozen'], ['🥊🏛️🏃', 'Rocky'], ['🌙🚶', 'Moonlight'], ['👩👩👠💗💅', 'Mean Girls'], ['🎸🏫', 'School of Rock'], ['🧛🌇❤️🐺', 'Twilight'], ['🚗⚡🕰️', 'Back to the Future'], ['🏴‍☠️🚢', 'Pirates of the Caribbean'], ['🐯🥧🚣', 'Life of Pi'], ['🐅🛁🎰', 'The Hangover'], ['👶💼', 'The Boss Baby']],
   zoom: [['🍕', 'Pizza'], ['🦞', 'Lobster'], ['🧀', 'Cheese'], ['🦒', 'Giraffe'], ['🎳', 'Bowling'], ['🌮', 'Taco'], ['🦩', 'Flamingo'], ['🧨', 'Firecracker'], ['🥨', 'Pretzel'], ['🎸', 'Guitar'], ['🦀', 'Crab'], ['🍍', 'Pineapple'], ['🚒', 'Fire truck'], ['🐙', 'Octopus'], ['🧦', 'Socks'], ['🥑', 'Avocado'], ['🎷', 'Saxophone'], ['🦥', 'Sloth'], ['🪩', 'Disco ball'], ['🌵', 'Cactus'], ['🍔', 'Burger'], ['🐸', 'Frog'], ['🎠', 'Carousel'], ['🦃', 'Turkey'], ['🧻', 'Toilet paper'], ['🍾', 'Champagne'], ['🐢', 'Turtle'], ['🎻', 'Violin']],
-  memory: W('🍕|🎸|🐸|🚒|🍌|👑|🧦|🌵|🎳|🦞|🍾|🧻|🚀|🐙|🎩|🥑|🪩|🦩|🔑|🧀|🎷|🍩|⏰|🐢|🌮|🎈|🪓|💍|🍒|📸'),
 };
 const INK = [['RED', '#ff3d5a'], ['BLUE', '#3f9bff'], ['GREEN', '#35d07f'], ['YELLOW', '#ffe03d'], ['PURPLE', '#b366ff'], ['ORANGE', '#ff8a3d']];
 const esc = s => String(s).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]);
@@ -28,7 +27,6 @@ export const TV = { // how the round works, shown before starting
   emoji: { sec: 0, how: 'Shout the movie. First team to get 3 wins.' },
   zoom: { sec: 0, how: 'It zooms out slowly. Shout what it is. First team to get 3 wins.' },
   who: { sec: 0, how: 'Somebody in this room, slowly coming into focus. Shout the name. First team to get 3 wins.' },
-  memory: { sec: 0, how: '10 seconds to memorize. Then teams take turns naming one. Repeat or miss and you are out.' },
   light: { sec: 0, how: 'One runner per team, start at the back wall. Move on green, freeze on red. First to touch the TV stand wins.' },
   race: { how: 'Every team picks a horse. Long shots pay more.', now: true },
   blackjack: { how: 'One hand against the house. Dealer stands on 17.', now: true },
@@ -93,10 +91,6 @@ export function runTV(kind, { players, photos, extra, tone, teams, turn, title =
           if (kind === 'who') { const im = new Image(); im.onload = () => { let n = 4; const small = document.createElement('canvas'); const draw = m => { const c = el.querySelector('#pix'); if (!c) return; small.width = small.height = m; small.getContext('2d').drawImage(im, 0, 0, m, m); const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(small, 0, 0, 240, 240); }; draw(n); const t = every(() => { if (shown) return clearInterval(t); n = Math.min(60, n + 1); draw(n); }, 700); im.full = () => draw(240); }; im.src = photos[a]; onKey = k => { if (k !== 'yes') return; if (shown) return next(); shown = true; paint(true); im.full?.(); tone(784, 0, .2); }; return; }
           onKey = k => { if (k !== 'yes') return; if (shown) return next(); shown = true; paint(true); el.querySelector('.zoom')?.classList.add('done'); tone(784, 0, .2); };
         }; next();
-      },
-      memory() {
-        const set = shuffle(DECKS.memory).slice(0, 14), grid = `<div class="grid">${set.map(x => `<span>${x}</span>`).join('')}</div>`; ui(grid, '', '<span class="clk">10</span>');
-        clockRun(10, () => { onKey = k => k === 'yes' && (ui(grid, b('yes', 'Continue', 'Space')), onKey = j => j === 'yes' && end(0)); ui('<div class="big">Go!</div><p>Take turns naming one. 14 to find.</p>', b('yes', 'Show them again', 'Space')); });
       },
       light() {
         let green = false; const flip = () => { green = !green; el.className = base + ' ' + (green ? 'grn' : 'red'); ui(`<div class="big">${green ? 'GO' : 'FREEZE'}</div>`, b('yes', 'We have a winner', 'Space')); tone(green ? 700 : 180, 0, .35, 'square', .14); later(flip, green ? 900 + Math.random() * 2600 : 1500 + Math.random() * 2200); };

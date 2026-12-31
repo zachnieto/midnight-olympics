@@ -36,14 +36,26 @@ async function restore() {
   const one = { uris: [s.uri], position_ms: s.at }; if (!s.ctx) return void await play(one); await play({ context_uri: s.ctx, offset: { uri: s.uri }, position_ms: s.at }).catch(e => { if (e.status === 400 || e.status === 403 || e.status === 404) return play({ context_uri: s.ctx }); throw e; });
 }
 const safe = async f => { try { return await f(); } catch (e) { warn(e.name === 'TimeoutError' || e instanceof TypeError ? 'Spotify is not answering. The game carries on without it.' : e.message); return null; } };
+// ---- quieter while the announcer talks. The real volume is stored, so a closed tab never leaves the music low.
+let want = false, low = null, last = null, running = null, upT, told = false; const nap = ms => new Promise(r => setTimeout(r, ms)), setVol = (v, id) => api('/me/player/volume?' + new URLSearchParams({ volume_percent: v, ...(id ? { device_id: id } : {}) }), { method: 'PUT' });
+const settle = () => running ??= (async () => {
+  let tries = 0; while (want !== !!low) {
+    if (want) { low = { none: true }; try { const s = await api('/me/player'), d = s?.device; let v = d?.volume_percent; if (s?.is_playing && d?.supports_volume === false && !told) { told = true; warn('Spotify cannot lower the volume on that device. Play from the Spotify app on this laptop.'); }
+      if (s?.is_playing && v > 0 && d.supports_volume !== false) { if (last && Date.now() - last.t < 15000 && Math.abs(v - last.q) < 3) v = last.v; const q = Math.max(1, Math.round(v * .2)); low = { v, q, id: d.id }; put('vol', low); await setVol(q, d.id); } } catch { /* talk over it */ } }
+    else { try { if (low.v) { await setVol(low.v, low.id); last = { ...low, t: Date.now() }; put('vol', null); } low = null; } catch (e) { if (!get('tok') || ++tries > 6) { low = null; break; } await nap(Math.max(1500, busyUntil - Date.now() + 500)); } }
+  }
+})().finally(() => { running = null; });
 export const dj = {
+  duck() { if (!dj.connected) return null; clearTimeout(upT); want = true; return low && !running ? null : Promise.race([settle(), nap(700)]); },
+  unduck(now) { clearTimeout(upT); if (want) upT = setTimeout(() => { want = false; settle(); }, now ? 0 : 500); },
+  recover() { if (dj.connected && get('vol')?.v) { low = get('vol'); settle(); } },
   get id() { return get('id') ?? ''; }, get connected() { return !!get('tok'); }, get mode() { return mode; }, setMode(m) { mode = m; put('mode', m); if (m === 'off') dj.back(); }, onWarn(f) { warn = f; },
   async login(id) { const v = rnd(48), state = rnd(9); put('id', id); put('pend', { v, state }); return 'https://accounts.spotify.com/authorize?' + new URLSearchParams({ client_id: id, response_type: 'code', redirect_uri: REDIRECT, state, scope: 'user-modify-playback-state user-read-playback-state', code_challenge_method: 'S256', code_challenge: b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))) }); },
   async finish(address) { let q; try { q = new URL(address.trim()).searchParams; } catch { throw Error('Paste the whole address, starting with http://127.0.0.1'); } const p = get('pend'); if (q.get('error')) throw Error('Spotify login was cancelled.'); if (!q.get('code')) throw Error('That address has no login code in it.'); if (!p || q.get('state') !== p.state) throw Error('That address is from an older login. Press Log in again.'); await token({ grant_type: 'authorization_code', code: q.get('code'), redirect_uri: REDIRECT, code_verifier: p.v }); put('pend', null); },
-  forget() { gen++; clearTimeout(timer); saved = null; ['tok', 'pend', 'songs'].forEach(k => put(k, null)); },
+  async forget() { gen++; clearTimeout(timer); saved = null; clearTimeout(upT); want = false; if (low?.v) await Promise.race([settle(), nap(2500)]); put('vol', null); ['tok', 'pend', 'songs'].forEach(k => put(k, null)); },
   // Play a song now, then give the party its music back.
   cue(k) { const m = MOMENTS[k]; if (!m || !dj.connected || mode === 'off' || (mode === 'big' && !m.big)) return; return dj.play(m.s, { at: m.at, sec: m.sec ?? 25 }); },
-  play(song, { at = 0, sec = 25 } = {}) { if (!dj.connected) return Promise.resolve(false); const g = ++gen; clearTimeout(timer); return safe(async () => { const t = await find(song); if (g !== gen) return false; await remember(); if (g !== gen) return false; await play({ uris: [t.uri], position_ms: Math.round(t.ms * at) }); if (g !== gen) return false; if (sec) timer = setTimeout(dj.back, sec * 1000); return true; }); },
+  play(song, { at = 0, sec = 25 } = {}) { if (!dj.connected) return Promise.resolve(false); const g = ++gen; clearTimeout(timer); return safe(async () => { const t = await find(song); if (g !== gen) return false; await remember(); if (!sec) { clearTimeout(upT); want = false; await settle(); } if (g !== gen) return false; await play({ uris: [t.uri], position_ms: Math.round(t.ms * at) }); if (g !== gen) return false; if (sec) timer = setTimeout(dj.back, sec * 1000); return true; }); },
   pause() { return dj.connected ? safe(() => api('/me/player/pause', { method: 'PUT' })) : Promise.resolve(); },
   resume() { return dj.connected ? safe(() => play()) : Promise.resolve(); },
   back() { gen++; return safe(restore); },

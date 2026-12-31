@@ -19,18 +19,20 @@ export const CATS = {
   all: { name: 'All-team event', icon: '🏟️', color: '#ffe08a' },
   final: { name: 'Final event', icon: '🎆', color: '#ffe08a' },
 };
+// Openings of card texts that were since rewritten. A saved on/off choice for one of these keeps the choice and takes the new text.
+export const REWRITTEN = ['Bounce a ball into your own cup before your rival does. Best of 3. The loser', 'Eye contact, no smiling.', 'Take a tortilla slap from the person here you have wronged', 'Memorize the screen for 10 seconds'];
 export const SUPPLIES = ['cups', 'balls', 'cards', 'table', 'tortillas', 'blindfold', 'tape', 'marker'];
 const T = { touch: true };
 export const DEFAULTS = [
   c('e1', 'event', 'Tortilla slap', 'Mouths full of water. Take turns slapping each other with a tortilla. First to spit loses.', 3, { ...T, need: ['tortillas'] }),
-  c('e2', 'event', 'Slap cup duel', 'Bounce a ball into your own cup before your rival does. Best of 3. The loser gets a tortilla slap, if anyone brought tortillas.', 2, { ...T, need: ['cups', 'balls', 'table'] }),
+  c('e2', 'event', 'Bounce duel', 'Bounce a ball into your own cup before your rival does. Best of 3.', 1, { need: ['cups', 'balls', 'table'] }),
   c('e3', 'event', 'Pong shootout', 'Two shooters a side, alternating shots. First to sink 3 cups.', 1, { n: 2, need: ['cups', 'balls', 'table'] }),
   c('e4', 'event', 'Human pong', 'One teammate holds a cup on their head or in their waistband, the other shoots. First to sink 3.', 2, { n: 2, need: ['cups', 'balls'] }),
   c('e5', 'event', 'Red hands', 'The classic hand-slap game. Miss and you switch roles. First to 5 hits.', 2, T),
   c('e6', 'event', 'Blow ball', 'Hands behind your backs. Blow the ball off your rival\'s end of the table. First to 3.', 1, { n: 2, need: ['balls', 'table'] }),
   c('e7', 'event', 'Suck and blow', 'Pass a card down your line using only your mouths. No drops. Fastest team wins. You choose your own order.', 3, { n: 3, ...T, need: ['cards'] }),
   c('e8', 'event', 'Leg wrestling', 'Lie side by side, heads at opposite ends, hook legs and flip them. Best of 3.', 2, T),
-  c('e9', 'event', 'Stare down', 'Eye contact, no smiling. Teammates can say anything to break the rival. First to laugh loses.', 1, { t: 90 }),
+  c('e9', 'event', 'Stare down', 'Eye contact, no blinking. Teammates can say anything to break the rival, but no touching and no blowing. First to blink loses.', 1, { t: 90 }),
   c('e10', 'event', 'Cheek shake', 'Tape a cup of ping pong balls to your backside. First to shake them all out wins.', 2, { t: 60, need: ['cups', 'balls', 'tape'] }),
   c('e11', 'event', 'Bounce-off', 'Bounce balls off the table into a single cup. Most makes in 60 seconds.', 1, { t: 60, need: ['cups', 'balls', 'table'] }),
   c('e12', 'event', 'Roast battle', 'Three roasts each, alternating. The other teams pick the winner by noise.', 3),
@@ -62,7 +64,7 @@ export const DEFAULTS = [
 
   c('d1', 'dare', 'Body shot', 'Take a body shot off your partner or a willing volunteer.', 3, { ...T, booze: true }),
   c('d2', 'dare', 'Body shot, worst location', 'The room picks: elbow, foot or armpit. The volunteer has to be willing too.', 3, { ...T, booze: true }),
-  c('d3', 'dare', 'Long overdue', 'Take a tortilla slap from the person here you have wronged the most. Explain why first.', 3, { ...T, need: ['tortillas'] }),
+  c('d3', 'dare', 'Long overdue', 'The group picks who slaps you with a tortilla. No appeals.', 3, { ...T, need: ['tortillas'] }),
   c('d4', 'dare', 'The gauntlet', 'One spank from each member of a rival team.', 3, T),
   c('d5', 'dare', 'Chair dance', 'Give an empty chair a 30-second lap dance. Commit.', 3, { t: 30 }),
   c('d6', 'dare', 'Firing squad', 'Get roasted by every other team, one line each. You may only say "thank you".', 2),
@@ -139,7 +141,7 @@ export const DEFAULTS = [
   c('k7', 'casino', 'Follow the ball', 'Three cups, one ball, a medal on the line. It gets fast.', 1, { tv: 'cups' }),
   c('a11', 'all', 'Red light, green light', 'One runner per team. The TV calls it. Move on red and you go back to the wall.', 1, { tv: 'light', goal: 0 }),
   c('a12', 'all', 'Hot potato', 'Pass a cup, name something in the category. Holding it when the TV explodes knocks your team out. Last team in wins.', 2, { tv: 'potato', goal: 0, need: ['cups'] }),
-  c('a13', 'all', 'Photographic memory', 'Memorize the screen for 10 seconds, then teams take turns naming one thing. Miss and you are out.', 1, { tv: 'memory', goal: 0 }),
+  c('a13', 'all', 'What is missing?', 'Memorize the screen. One thing disappears. First team to shout what it was gets the point. Five rounds.', 1, { tv: 'memory', goal: 0 }),
 
   c('k1', 'casino', 'Day at the races', 'Every team picks a horse. Back the winner for a medal, or more for a long shot. Everyone else sips.', 1, { tv: 'race' }),
   c('k2', 'casino', 'Blackjack', 'Your team plays one hand against the house. Bet up to 2 medals. If you are broke, the house stakes you.', 1, { tv: 'blackjack' }),

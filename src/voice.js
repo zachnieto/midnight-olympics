@@ -1,15 +1,17 @@
 // The announcer: the computer's built-in speech, so it works offline. Never speaks secret words or answers.
 import { pick } from './logic.js';
-const synth = globalThis.speechSynthesis; let on = true, name = '', quiet = () => false;
+const synth = globalThis.speechSynthesis; let on = true, name = '', quiet = () => false, before = () => null, after = () => {}, gen = 0; const talking = new Set();
 export const voices = () => (synth?.getVoices() ?? []).filter(v => /^en/i.test(v.lang)).sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name));
 const score = v => (/premium/i.test(v.name) ? 8 : 0) + (/enhanced|natural/i.test(v.name) ? 6 : 0) + (/^(Daniel|Samantha|Google UK English Male)/i.test(v.name) ? 3 : 0) + (v.localService ? 1 : 0) - (/^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Ralph|Kathy)/i.test(v.name) ? 9 : 0);
-export const voice = { ready: () => !!synth, get on() { return on; }, get name() { return name || voices()[0]?.name || ''; }, set(o) { if ('on' in o) on = o.on; if ('name' in o) name = o.name; if (!on) hush(); }, muteWhen(f) { quiet = f; }, onVoices(f) { synth?.addEventListener('voiceschanged', f); } };
-export const hush = () => synth?.cancel();
+export const voice = { ready: () => !!synth, get on() { return on; }, get name() { return name || voices()[0]?.name || ''; }, set(o) { if ('on' in o) on = o.on; if ('name' in o) name = o.name; if (!on) hush(); }, muteWhen(f) { quiet = f; }, around(b, a) { before = b; after = a; }, onVoices(f) { synth?.addEventListener('voiceschanged', f); } };
+export const hush = () => { gen++; talking.clear(); synth?.cancel(); after(true); };
 export const clean = t => String(t).replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, '').replace(/\s+/g, ' ').trim();
 // cut: drop whatever is being said and start this now. Otherwise it waits its turn.
 export function say(text, cut) {
-  if (!synth || !on || quiet()) return; const t = clean(text); if (!t) return; if (cut) synth.cancel();
-  const u = new SpeechSynthesisUtterance(t), v = voices().find(x => x.name === name) ?? voices()[0]; if (v) { u.voice = v; u.lang = v.lang; } u.rate = 1.04; u.pitch = .95; synth.speak(u);
+  if (!synth || !on || quiet()) return; const t = clean(text); if (!t) return; if (cut) { gen++; talking.clear(); synth.cancel(); }
+  const u = new SpeechSynthesisUtterance(t), v = voices().find(x => x.name === name) ?? voices()[0]; if (v) { u.voice = v; u.lang = v.lang; } u.rate = 1.04; u.pitch = .95;
+  // turn the music down first, and back up when the last line ends (some browsers forget to say so, hence the timer)
+  const g = gen, fin = () => { if (talking.delete(u) && !talking.size) after(); }, go = () => { if (g === gen) synth.speak(u); }; talking.add(u); u.onend = u.onerror = fin; setTimeout(fin, 8000 + t.length * 130); const p = before(); p ? p.then(go) : go();
 }
 const L = { // {n} is a player or team
   start: ['Welcome to the Midnight Olympics. No training. No sponsors. No dignity.', 'Athletes, welcome. Your parents think you are doing something nice tonight.'],

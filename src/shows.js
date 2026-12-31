@@ -1,4 +1,6 @@
 // Game-show rounds. Same stage API as games.js.
+import { hush } from './voice.js';
+import { shuffle } from './logic.js';
 import { PRICES, YEAR } from './facts.js';
 // Survey says: six answers each, most popular first. Written for this party, not a real poll. "Answer~words that count for it"
 const Q = (q, l) => ({ q, a: l.split('|').map(x => { const [t, w = ''] = x.split('~'); return { t, w: [t, ...w.split(',')].filter(Boolean) }; }) });
@@ -43,7 +45,9 @@ export const SINGALONG = 'Mr. Brightside~The Killers|Sweet Caroline~Neil Diamond
 // Songs people know within seconds
 export const TUNES = [...SINGALONG, ...'Billie Jean~Michael Jackson|Thriller~Michael Jackson|Seven Nation Army~The White Stripes|Smells Like Teen Spirit~Nirvana|Take On Me~a-ha|Africa~TOTO|Crazy in Love~Beyoncé|Single Ladies~Beyoncé|Toxic~Britney Spears|...Baby One More Time~Britney Spears|Uptown Funk~Mark Ronson|Blinding Lights~The Weeknd|Bad Guy~Billie Eilish|Levitating~Dua Lipa|Old Town Road~Lil Nas X|Mo Bamba~Sheck Wes|Sicko Mode~Travis Scott|HUMBLE.~Kendrick Lamar|Not Like Us~Kendrick Lamar|God\'s Plan~Drake|Hotline Bling~Drake|In Da Club~50 Cent|Still D.R.E.~Dr. Dre|Yeah!~Usher|Lose Yourself~Eminem|Poker Face~Lady Gaga|Bring Me to Life~Evanescence|In the End~Linkin Park|Welcome to the Black Parade~My Chemical Romance|Dirt Off Your Shoulder~JAY-Z|Party Rock Anthem~LMFAO|Tik Tok~Kesha|Call Me Maybe~Carly Rae Jepsen|Shake It Off~Taylor Swift|Cruel Summer~Taylor Swift|Good as Hell~Lizzo|Closer~The Chainsmokers|Wake Me Up~Avicii|Levels~Avicii|Sandstorm~Darude|Eye of the Tiger~Survivor|Ice Ice Baby~Vanilla Ice|September~Earth, Wind & Fire|Stayin\' Alive~Bee Gees|Hot to Go!~Chappell Roan|Wannabe~Spice Girls|No Scrubs~TLC|Hips Don\'t Lie~Shakira|Gasolina~Daddy Yankee|Despacito~Luis Fonsi'.split('|')];
 
+const THINGS = [...'🍕🎸🐸🚒🍌👑🧦🌵🎳🦞🍾🧻🚀🐙🎩🥑🦩🔑🧀🎷🍩⏰🐢🌮🎈🪓💍🍒📸🚲'];
 export const INFO4 = {
+  memory: { how: 'Memorize the screen. Then one thing disappears. First team to shout what is missing gets a point. Five rounds, and they get harder.', now: true },
   tune: { how: 'Shout the song. Got it from 3 seconds: 3 points. 7 seconds: 2. 15 seconds: 1. Five songs, most points wins.', now: true },
   survey: { how: 'Six answers are on the board. Find four before three strikes. Strike out and the other teams can steal.', now: true },
   price: { how: 'Every team bids on three real, ridiculous things. Closest without going over wins each one. The last counts double.', now: true },
@@ -84,12 +88,20 @@ export const shows = S => {
             S.key(x => { if (x === 'yes') { ok.forEach(i => { if (on[i]) pts[i]++; }); return next(); } if (x[0] === 'g') { on[x[1]] = !on[x[1]]; S.tone(660, 0, .06); mark(); } }); }); }, 2200); }); };
       next();
     },
+    memory() {
+      const pts = S.teams.map(() => 0); let n = 0; const grid = a => `<div class="grid">${a.map(x => `<span>${x}</span>`).join('')}</div>`, top = c => `<span>Round ${n} of 5</span>${c ? `<span class="clk">${c}</span>` : tally(pts)}`;
+      const next = () => { if (n >= 5) return winner(pts, 'Remember this tomorrow.'); const set = shuffle(THINGS).slice(0, 6 + 2 * ++n), gone = set[Math.floor(Math.random() * set.length)], rest = set.filter(x => x !== gone), mixed = n > 2;
+        S.key(() => {}); S.ui(grid(set) + '<p class="cue">Memorize it</p>', '', top(8)); S.clock(8, () => { S.ui('<div class="big mid">Something is leaving...</div>', '', top());
+          S.later(() => { S.tone(880, 0, .3); S.ui(grid(mixed ? shuffle(rest) : rest) + `<p class="cue">What is missing?${mixed ? ' They moved, too.' : ''}</p>`, S.b('yes', 'Show answer', 'Space'), top());
+            S.key(k => { if (k !== 'yes') return; S.tone(784, 0, .25); S.ui(`<div class="big">${gone}</div><p class="cue">Who said it first?</p>`, ok.map(i => `<button data-tv="g${i}" class="tmb" style="--c:${S.teams[i].color}">${S.teams[i].name}</button>`).join('') + S.b('none', 'Nobody'), top()); S.key(j => { if (j[0] === 'g') { pts[+j[1]]++; S.tone(1047, 0, .3); } else if (j !== 'none') return; next(); }); }); }, 1600); }); };
+      next();
+    },
     tune() {
       const songs = S.deal('tune', TUNES, 5).slice(0, 5), pts = S.teams.map(() => 0), LEN = [3, 7, 15]; let n = 0;
       const next = () => { if (n >= songs.length) return winner(pts, 'Perfect pitch. Wasted on this.'); const s = songs[n++], [t, a] = s.split('~'); S.seen.tune.add(s); let k = -1, turn = 0; const top = () => `<span>Song ${n} of 5</span>${tally(pts)}`;
         const reveal = w => { turn++; if (w != null) { pts[w] += 3 - k; S.tone(1047, 0, .35); } S.ui(live ? `<div class="big mid">${S.esc(t)}</div><p>${S.esc(a)}</p><p class="cue">${w == null ? 'Nobody. Shameful.' : `${nm(w)} +${3 - k}`}</p>` : `<p class="cue">${w == null ? 'Nobody. DJ, tell them.' : `${nm(w)} +${3 - k}`}</p>`, S.b('yes', n < 5 ? 'Next song' : 'Results', 'Space'), top()); if (live) dj.play(s, { sec: 0 }); S.key(j => { if (j !== 'yes') return; if (live) dj.pause(); next(); }); };
         const view = cue => { S.ui(`<div class="eq ${/^[🔊]/u.test(cue) ? '' : 'off'}">${'<i></i>'.repeat(9)}</div><p class="cue">${cue}</p>`, ok.map(i => `<button data-tv="g${i}" class="tmb" style="--c:${S.teams[i].color}">${S.teams[i].name} got it</button>`).join('') + (k < 2 ? S.b('yes', `Play ${LEN[k + 1]} seconds`, 'Space') : '') + S.b('none', 'Nobody'), top()); };
-        const clip = () => { k++; const me = ++turn; view('🔊 Listen...'); const stop = () => S.later(() => { if (me !== turn) return; if (live) dj.pause(); view(live ? 'Name that tune!' : 'DJ, pause! Name that tune!'); }, LEN[k] * 1000); live ? dj.play(s, { sec: 0 }).then(r => S.later(() => { if (me !== turn) return; if (r) stop(); else { k--; view('Spotify did not play it. Try again or tap Nobody.'); } }, 0)) : stop(); };
+        const clip = () => { hush(); k++; const me = ++turn; view('🔊 Listen...'); const stop = () => S.later(() => { if (me !== turn) return; if (live) dj.pause(); view(live ? 'Name that tune!' : 'DJ, pause! Name that tune!'); }, LEN[k] * 1000); live ? dj.play(s, { sec: 0 }).then(r => S.later(() => { if (me !== turn) return; if (r) stop(); else { k--; view('Spotify did not play it. Try again or tap Nobody.'); } }, 0)) : stop(); };
         const keys = () => S.key(j => { if (j === 'yes' && k < 2) return clip(); if (k < 0) return; if (j === 'none') return reveal(null); if (j[0] === 'g') reveal(+j[1]); });
         S.ui(`<div class="pre">🎧</div><p class="cue">${live ? 'Everyone quiet' : 'DJ: pick any song and keep it secret. Press play when you tap the button.'}</p>`, S.b('yes', 'Play 3 seconds', 'Space'), top()); keys(); };
       next();
@@ -97,7 +109,7 @@ export const shows = S => {
     lyric() {
       const songs = S.deal('lyric', SINGALONG, 3).slice(0, 3); let n = 0; const top = () => `<span>Song ${n} of 3</span><span>${S.value()} right</span>`;
       const next = () => { if (n >= 3 || S.value() >= 2) return S.over(`${S.value()} right`, S.value() >= 2 ? 'Book the tour.' : 'Do not book the tour.'); const s = songs[n++], [t, a] = s.split('~'); S.seen.lyric.add(s); S.el.classList.remove('red'); const head = `<div class="big mid">${S.esc(t)}</div><p>${S.esc(a)}</p>`;
-        S.ui(head + '<p class="cue">' + (live ? 'Ready? Spotify will play it' : 'DJ: skip to just before the chorus and press play') + '</p>', S.b('yes', live ? 'Play it' : 'It is playing', 'Space') + S.b('pass', 'Different song', '→'), top()); S.key(k => { if (k === 'pass') { const more = S.deal('lyric', SINGALONG, 1).find(x => !songs.includes(x)); if (more) { songs[--n] = more; next(); } return; } if (k !== 'yes') return; S.key(() => {}); S.ui(head + '<p class="blink">Sing along...</p>', '', top());
+        S.ui(head + '<p class="cue">' + (live ? 'Ready? Spotify will play it' : 'DJ: skip to just before the chorus and press play') + '</p>', S.b('yes', live ? 'Play it' : 'It is playing', 'Space') + S.b('pass', 'Different song', '→'), top()); S.key(k => { if (k === 'pass') { const more = S.deal('lyric', SINGALONG, 1).find(x => !songs.includes(x)); if (more) { songs[--n] = more; next(); } return; } if (k !== 'yes') return; hush(); S.key(() => {}); S.ui(head + '<p class="blink">Sing along...</p>', '', top());
           const roll = () => S.later(() => { if (live) dj.pause(); S.el.classList.add('red'); S.tone(160, 0, .7, 'sawtooth', .22); S.ui('<div class="big num">CUT!</div><p>' + (live ? 'Team, sing the next line.' : 'DJ, pause it! Team, sing the next line.') + '</p>', S.b('yes', 'Nailed it', 'Space') + S.b('no', 'Nope') + (live ? S.b('ck', 'Play on to check') : ''), top()); S.key(j => { if (j === 'ck') { S.el.querySelector('[data-tv=ck]').disabled = true; return dj.resume(); } if (live) dj.pause(); if (j === 'yes') { S.set(S.value() + 1); S.tone(784, 0, .2); S.tone(1047, .12, .3); } else if (j !== 'no') return; next(); }); }, 9000 + Math.random() * 11000); live ? dj.play(s, { at: .24, sec: 0 }).then(r => S.later(() => { if (r) roll(); else { S.ui(head + '<p class="cue">Spotify did not play it. DJ, take over.</p>', S.b('yes', 'It is playing', 'Space'), top()); S.key(j => { if (j === 'yes') { S.key(() => {}); roll(); } }); } }, 0)) : roll(); }); };
       next();
     },

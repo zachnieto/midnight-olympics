@@ -1,5 +1,5 @@
 import * as L from './logic.js';
-import { CATS, DEFAULTS, SUPPLIES } from './challenges.js';
+import { CATS, DEFAULTS, REWRITTEN, SUPPLIES } from './challenges.js';
 import { createBoard } from './board.js';
 import { runTV } from './tv.js';
 import { startCountdown } from './midnight.js';
@@ -17,7 +17,7 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 let S = { ...L.newState(), ...read('mo-state', {}) }, photos = read('mo-photos', {}), edits = read('mo-edits', {}), words = read('mo-words', []);
 let all = [], undo = [], busy = false, muted = read('mo-muted', false);
 const wait = ms => new Promise(r => setTimeout(r, ms)), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const merge = () => { all = DEFAULTS.map(c => edits[c.id] ?? c).concat(Object.values(edits).filter(c => c.custom)).map(c => CATS[c.cat] ? c : { ...c, cat: 'dare' }); };
+const merge = () => { all = DEFAULTS.map(c => { const e = edits[c.id]; return e && REWRITTEN.some(x => e.text.startsWith(x)) ? { ...c, on: e.on } : e ?? c; }).concat(Object.values(edits).filter(c => c.custom)).map(c => CATS[c.cat] ? c : { ...c, cat: 'dare' }); };
 merge();
 const save = () => { S.photoCount = S.players.filter(p => photos[p.id]).length; write('mo-state', S); };
 const snap = () => { undo.push(JSON.stringify(S)); if (undo.length > 40) undo.shift(); };
@@ -30,7 +30,7 @@ let board; const none = async () => {};
 try { board = createBoard($('#scene')); } catch (e) { console.error(e); board = new Proxy({ move: none, rollDie: none, intro: none }, { get: (o, k) => o[k] ?? (() => {}) });  setTimeout(() => toast('3D is unavailable here. The game still works.')); }
 
 let simple = read('mo-simple', false); board.setSimple(simple);
-voice.set(read('mo-voice', {})); voice.muteWhen(() => muted); dj.onWarn(m => toast(m));
+voice.set(read('mo-voice', {})); voice.muteWhen(() => muted); dj.onWarn(m => toast(m)); voice.around(dj.duck, dj.unduck); dj.recover();
 // ---- sound (synthesized) ----
 let ac;
 function tone(f, at = 0, d = .15, type = 'triangle', v = .16) {
@@ -72,7 +72,7 @@ const apartUI = () => { const opts = S.players.map(p => `<option value="${p.id}"
    <p class="hint">These two never end up on the same team.</p>
    <ul class="list">${S.bans.map((b, i) => `<li><span class="nm">${esc(P(b.a).name)} and ${esc(P(b.b).name)}${S.phase !== 'setup' && P(b.a).team === P(b.b).team ? ' <span class="hint">On the same team now. Move one under People.</span>' : ''}</span>${btn('unban', '✕', { v: i, k: 'tog' })}</li>`).join('')}</ul>`; };
 const gfx = () => btn('gfx', 'Simple graphics ' + (simple ? 'on' : 'off'), { k: 'tog', p: simple });
-const soundUI = () => `<div class="row">${btn('voice', 'Announcer ' + (voice.on ? 'on' : 'off'), { k: 'tog', p: voice.on })}${voice.on ? `<select data-ch="voice" class="grow" aria-label="Announcer voice">${voices().map(v => `<option ${v.name === voice.name ? 'selected' : ''}>${esc(v.name)}</option>`).join('') || '<option>No voices found</option>'}</select>${btn('voicetest', 'Test')}` : ''}</div><div class="row" style="margin-top:8px">${btn('spot', dj.connected ? 'Spotify connected' : 'Connect Spotify', { k: 'tog', p: dj.connected })}${djMode()}</div>`;
+const soundUI = () => `<div class="row">${btn('voice', 'Announcer ' + (voice.on ? 'on' : 'off'), { k: 'tog', p: voice.on })}${voice.on ? `<select data-ch="voice" class="grow" aria-label="Announcer voice">${voices().map(v => `<option ${v.name === voice.name ? 'selected' : ''}>${esc(v.name)}</option>`).join('') || '<option>No voices found</option>'}</select>${btn('voicetest', 'Test')}` : ''}</div><div class="row" style="margin-top:8px">${btn('spot', dj.connected ? 'Spotify connected' : 'Connect Spotify', { k: 'tog', p: dj.connected })}${djMode()}</div>${dj.connected ? '' : '<p class="hint">Connect Spotify and the music gets quieter while the announcer talks.</p>'}`;
 const djMode = () => dj.connected ? `<label>Takes over <select data-ch="djmode">${[['off', 'never'], ['big', 'for big moments'], ['all', 'on every space']].map(([v, t]) => `<option value="${v}" ${v === dj.mode ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : '';
 function spotDialog(err = '') {
   open('Spotify', dj.connected ? `<p>Connected. The game borrows the music for a moment, then puts your song back where it was.</p><div class="row">${djMode()}${btn('sptest', 'Test it', { k: 'go' })}${btn('spback', 'Give me my music back')}${btn('spoff', 'Disconnect')}</div><p class="hint">Start your playlist in the Spotify app first. Needs Premium.</p>`
@@ -266,7 +266,7 @@ const refreshDlg = () => { if (dlg.open && S.phase !== 'setup') { const y = dlg.
 const A = {
   close: () => dlg.close(), yes() { answer(true); dlg.close(); }, editor: editorDialog, edit: v => editDialog(v), host: hostDialog, photo: photoDialog,
   voice() { voice.set({ on: !voice.on }); write('mo-voice', { on: voice.on, name: read('mo-voice', {}).name ?? '' }); say('Announcer reporting for duty.', true); render(); refreshDlg(); }, voicetest() { say(line('fail', S.players[0]?.name ?? 'Kevin'), true); },
-  spot: () => spotDialog(), spoff() { dj.forget(); spotDialog(); }, sptest: async () => { if (await dj.play('Eye of the Tiger~Survivor', { sec: 10 })) toast('Playing for 10 seconds, then your music comes back.'); }, spback: () => dj.back(),
+  spot: () => spotDialog(), async spoff() { await dj.forget(); spotDialog(); }, sptest: async () => { if (await dj.play('Eye of the Tiger~Survivor', { sec: 10 })) toast('Playing for 10 seconds, then your music comes back.'); }, spback: () => dj.back(),
   mute() { muted = !muted; if (muted) hush(); write('mo-muted', muted); render(); refreshDlg(); },
   full() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); },
   snap(id) { const v = dlg.querySelector('video'); if (v?.videoWidth) setPhoto(id, v, v.videoWidth, v.videoHeight, true); },
