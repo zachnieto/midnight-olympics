@@ -43,6 +43,7 @@ let tt; function toast(m) { if (!m) return; const t = $('#toast'); t.textContent
 const face = (p, s = 48, c) => `<span class="face" style="--s:${s}px;${c ? `--c:${c};` : ''}${photos[p.id] ? `background-image:url(${photos[p.id]})` : ''}">${photos[p.id] ? '' : esc(p.name[0] ?? '?').toUpperCase()}</span>`;
 const btn = (act, txt, o = {}) => `<button data-act="${act}" ${o.v != null ? `data-v="${esc(o.v)}"` : ''} class="${o.k ?? ''}" ${o.c ? `style="--c:${o.c}"` : ''} ${o.p != null ? `aria-pressed="${!!o.p}"` : ''} ${o.d ? 'disabled' : ''}>${txt}</button>`;
 const teamBtns = (act, skipMe, suffix = '') => S.teams.map((t, i) => (skipMe && i === S.turn) || !L.members(S, i).length ? '' : btn(act, esc(t.name) + suffix, { v: i, k: 'tm', c: t.color })).join('');
+const dice = (html, t = 'Random') => html.split('<button').length > 2 ? html + btn('rnd', '🎲 ' + t) : html; // only worth rolling with two or more teams to pick from
 
 // ---- setup ----
 const assigned = () => S.players.length && S.players.every(p => p.team != null && p.team < S.teamCount);
@@ -130,7 +131,7 @@ function cardView() {
   if (!c) { overlay.innerHTML = shell(k, '', `<h2>Free pass</h2><p>No challenges are switched on for this space. Take a breather.</p>${btn('res', 'Continue', { v: '{"void":1}', k: 'pri' })}`); return; }
   const J = JSON.stringify, who = P(S.card.actors[0]); let mid = '', act = '';
   if (k === 'event') {
-    if (S.card.rival == null) act = `<p><b>${esc(me.name)}, pick your rival:</b></p><div class="row">${teamBtns('rival', true)}</div>`;
+    if (S.card.rival == null) act = `<p><b>${esc(me.name)}, pick your rival:</b></p><div class="row">${dice(teamBtns('rival', true))}</div>`;
     else { const o = S.teams[S.card.rival]; mid = `<div class="who">${people(S.card.actors)}<span class="vs">vs</span>${people(S.card.rivals)}</div>${timerUI(c)}`; act = `<div class="row">${[S.turn, S.card.rival].map(i => btn('res', S.teams[i].name + ' wins', { v: J({ win: i }), k: 'tm', c: S.teams[i].color })).join('')}</div><p class="need">Winner takes 1 medal. Losing players sip.</p>`; void o; }
   } else if (k === 'all') {
     mid = timerUI(c);
@@ -143,8 +144,8 @@ function cardView() {
   else if (k === 'casino') act = S.card.score ? `<p><b>${esc(S.card.score.msg)}</b></p>${btn('settle', 'Settle up', { k: 'pri' })}` : '';
   else if (k === 'solo') { mid = `<div class="who">${people(S.card.actors, null, 120)}</div>${timerUI(c)}`; act = `<div class="row">${btn('res', 'Nailed it: move up 2', { v: '{"ok":1}', k: 'pri' })}${btn('res', 'Failed: sip', { v: '{}' })}</div>`; }
   else if (k === 'dare') { mid = `<div class="who">${people(S.card.actors, null, 120)}</div>${timerUI(c)}`; act = `<div class="row">${btn('res', `${c.truth ? 'Answered' : 'Did it'}: ${c.pay > 1 ? c.pay + ' medals' : '1 medal'}`, { v: '{"ok":1}', k: 'pri' })}${btn('res', 'Drink instead', { v: '{}' })}${who && !who.skipped ? btn('res', 'Use free skip', { v: '{"free":1}' }) : ''}</div>`; }
-  else if (c.fx === 'steal') act = `<p><b>Steal from:</b></p><div class="row">${S.teams.map((t, i) => i === S.turn ? '' : btn('res', `Made it: rob ${esc(t.name)} (${t.medals})`, { v: J({ target: i, ok: 1 }), k: 'tm', c: t.color })).join('')}${btn('res', 'Missed', { v: J({ target: (S.turn + 1) % S.teams.length }) })}</div>`;
-  else if (c.fx === 'swap' || c.fx === 'trade') act = `<p><b>Pick a team:</b></p><div class="row">${S.teams.map((t, i) => i === S.turn || (c.fx === 'trade' && !L.trades(S, S.turn, i).length) ? '' : btn('res', `${esc(t.name)}${c.fx === 'swap' ? ' (space ' + t.pos + ')' : ''}`, { v: J({ target: i }), k: 'tm', c: t.color })).join('')}</div>`;
+  else if (c.fx === 'steal') act = `<p><b>Steal from:</b></p><div class="row">${dice(S.teams.map((t, i) => i === S.turn ? '' : btn('res', `Made it: rob ${esc(t.name)} (${t.medals})`, { v: J({ target: i, ok: 1 }), k: 'tm', c: t.color })).join(''), 'Made it: rob at random')}${btn('res', 'Missed', { v: J({ target: (S.turn + 1) % S.teams.length }) })}</div>`;
+  else if (c.fx === 'swap' || c.fx === 'trade') act = `<p><b>Pick a team:</b></p><div class="row">${dice(S.teams.map((t, i) => i === S.turn || (c.fx === 'trade' && !L.trades(S, S.turn, i).length) ? '' : btn('res', `${esc(t.name)}${c.fx === 'swap' ? ' (space ' + t.pos + ')' : ''}`, { v: J({ target: i }), k: 'tm', c: t.color })).join(''))}</div>`;
   else if (c.fx === 'mercy') act = `<div class="row">${btn('res', 'Mercy: up 2', { v: '{"ok":1}', k: 'pri' })}${btn('res', 'No mercy: back 2', { v: '{}' })}</div>`;
   else if (c.fx === 'gamble') act = `<div class="row">${btn('res', 'Made it: up 4', { v: '{"ok":1}', k: 'pri' })}${btn('res', 'Missed: back 2', { v: '{}' })}</div>`;
   else act = btn('res', k === 'rule' ? 'Make it law' : 'Done', { v: '{}', k: 'pri' });
@@ -320,6 +321,7 @@ const A = {
     if (cells.length) await board.move(t, cells, sfx.hop); board.sync(S.teams); board.hideDie(); $('#toast').classList.remove('show'); if (S.card) dj.cue(S.card.kind); if (S.card && !still) await splash(S.card.kind); busy = false;
     if (S.phase === 'final') { board.fireworks(10); sfx.win(); dj.cue('final'); say(line('final'), true); } render();
   },
+  rnd() { const b = [...overlay.querySelectorAll('.tm')]; tone(520, 0, .1); b[Math.floor(Math.random() * b.length)]?.click(); },
   rival(i) { L.setRival(S, all, +i); save(); render(); },
   reroll() { const old = S.card.cid; L.draw(S, all, S.card.kind, old); if (S.card.cid === old) toast('That is the only one switched on.'); save(); render(); },
   repick() { L.repick(S, all); S.card.score = null; save(); render(); },
