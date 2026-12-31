@@ -4,6 +4,7 @@ import { createBoard } from './board.js';
 import { runTV } from './tv.js';
 import { startCountdown } from './midnight.js';
 import { draft } from './draft.js';
+import { roulette } from './roulette.js';
 import { voice, voices, say, line, hush } from './voice.js';
 import { dj, REDIRECT } from './spotify.js';
 import { addEvidence, listEvidence, clearEvidence } from './evidence.js';
@@ -47,7 +48,7 @@ const assigned = () => S.players.length && S.players.every(p => p.team != null &
 function setupView() {
   const opts = S.players.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
   const clash = S.bans.filter(b => assigned() && P(b.a).team === P(b.b).team);
-  app.innerHTML = `<main class="setup"><header><h1><span>Midnight</span> <span>Olympics</span></h1>${btn('review', 'Review cards', { k: 'go' })}${btn('arcade', 'Play a TV game')}${btn('editor', 'Edit challenges')}${btn('mute', muted ? 'Sound off' : 'Sound on')}${btn('full', 'Full screen')}</header>
+  app.innerHTML = `<main class="setup"><header><h1><span>Midnight</span> <span>Olympics</span></h1>${btn('review', 'Review cards', { k: 'go' })}${btn('arcade', 'Play a TV game')}${btn('cans', 'Tall Boy Roulette')}${btn('editor', 'Edit challenges')}${btn('mute', muted ? 'Sound off' : 'Sound on')}${btn('full', 'Full screen')}</header>
   <div class="cols"><div><section><h2>Players (${S.players.length})</h2>
    <form id="addp" class="row"><input id="pname" class="grow" placeholder="Name" aria-label="Player name" maxlength="18" autocomplete="off"><button class="go">Add player</button></form>
    ${S.players.length ? '' : '<p class="hint">Add everyone who is playing. Photos are optional and stay on this laptop.</p>'}
@@ -179,7 +180,7 @@ function setPhoto(id, src, w, h, flip) {
   write('mo-photos', photos); dlg.close(); rebuild(); render();
 }
 function hostDialog() {
-  open('Host menu', `<div class="row">${btn('skip', 'Skip this turn', { d: S.phase !== 'play' })}${btn('tofinal', 'Go to final event', { d: S.phase !== 'play' })}${btn('extend', 'Add 6 spaces', { d: S.phase !== 'play' || !!S.pending || S.board.len >= L.MAXLEN })}${btn('review', 'Review cards')}${btn('arcade', 'Play a TV game')}${btn('editor', 'Edit challenges')}${btn('mute', muted ? 'Sound off' : 'Sound on')}${btn('voice', 'Announcer ' + (voice.on ? 'on' : 'off'))}${btn('spot', 'Spotify')}${gfx()}${btn('full', 'Full screen')}${btn('evid', '📸 Take evidence')}${btn('reel', 'Evidence reel')}${btn('newgame', 'End game')}</div>
+  open('Host menu', `<div class="row">${btn('skip', 'Skip this turn', { d: S.phase !== 'play' })}${btn('tofinal', 'Go to final event', { d: S.phase !== 'play' })}${btn('extend', 'Add 6 spaces', { d: S.phase !== 'play' || !!S.pending || S.board.len >= L.MAXLEN })}${btn('review', 'Review cards')}${btn('arcade', 'Play a TV game')}${btn('cans', 'Tall Boy Roulette')}${btn('editor', 'Edit challenges')}${btn('mute', muted ? 'Sound off' : 'Sound on')}${btn('voice', 'Announcer ' + (voice.on ? 'on' : 'off'))}${btn('spot', 'Spotify')}${gfx()}${btn('full', 'Full screen')}${btn('evid', '📸 Take evidence')}${btn('reel', 'Evidence reel')}${btn('newgame', 'End game')}</div>
   <h3 style="margin:22px 0 8px;font-size:1.4rem">Medals</h3><div class="row">${S.teams.map((t, i) => `<span class="row" style="margin-right:14px"><b style="color:${t.color}">${esc(t.name)} ${t.medals}</b>${btn('medal', '−', { v: i + ',-1', k: 'tog' })}${btn('medal', '+', { v: i + ',1', k: 'tog' })}</span>`).join('')}</div>
   <h3 style="margin:22px 0 8px;font-size:1.4rem">People</h3><form id="late" class="row"><input id="lname" class="grow" placeholder="Late arrival's name" aria-label="Late arrival's name" maxlength="18" autocomplete="off"><select id="lban" aria-label="Keep apart from"><option value="">Keep apart from nobody</option>${S.players.map(p => `<option value="${p.id}">Keep apart from ${esc(p.name)}</option>`).join('')}</select><button>Add to smallest team</button></form>
   <ul class="list">${S.players.map(p => `<li>${face(p, 38, S.teams[p.team]?.color)}<span class="nm">${esc(p.name)}</span>${btn('photo', 'Photo', { v: p.id, k: 'tog' })}${btn('nodrink', 'Not drinking', { v: p.id, k: 'tog', p: p.noDrink })}${btn('notouch', 'No touching', { v: p.id, k: 'tog', p: p.noTouch })}<select data-ch="moveteam" data-v="${p.id}" aria-label="Team for ${esc(p.name)}">${S.teams.map((t, i) => `<option value="${i}" ${i === p.team ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>${btn('delp', 'Left', { v: p.id, k: 'tog' })}</li>`).join('')}</ul>`);
@@ -301,6 +302,7 @@ const A = {
     const w = S.teams.findIndex((t, i) => t.medals > medals[i]), solo = kind === 'solo' || kind === 'dare'; hush(); if (!r.void) { if (solo && who && !r.free) say(line(r.ok ? 'did' : 'fail', who)); else if (won && w >= 0 && S.teams.filter((t, i) => t.medals > medals[i]).length === 1) say(line('win', S.teams[w].name)); }
     busy = true; render(); if (tms !== JSON.stringify(S.players.map(p => p.team))) { board.setTeams(S.teams, S.players, photos); } await glide(before); await new Promise(r => setTimeout(r, won ? 1200 : 300)); busy = false; render(); if (S.card?.kind === 'all') dj.cue('all'); nextUp();
   },
+  cans() { if (busy) return; if (S.players.length < 2) return toast('Add at least 2 players first.'); dlg.close(); roulette({ players: S.players, read, write, face, esc, tone, say, sfx }); },
   gfx() { simple = !simple; write('mo-simple', simple); board.setSimple(simple); render(); refreshDlg(); },
   undo() { if (!undo.length || busy) return; S = JSON.parse(undo.pop()); save(); rebuild(); render(); toast('Undone.'); },
   skip() { snap(); L.advance(S, all); save(); dlg.close(); render(); nextUp(); },

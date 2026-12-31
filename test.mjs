@@ -4,6 +4,7 @@ import { DEFAULTS as D } from './src/challenges.js';
 import { DIVES, SORTS, PLACES, sound, miles, roundness } from './src/viral.js';
 import { SURVEYS, POINTS, TUNES, match, closest } from './src/shows.js';
 import { PRICES, YEAR } from './src/facts.js';
+import { newCans, rollCan, nextCan, odds, FACES } from './src/roulette.js';
 import { drawOrder } from './src/draft.js';
 import { clean, line, LINES } from './src/voice.js';
 import { PPP } from './src/games.js';
@@ -73,3 +74,5 @@ assert.equal(clean('🍸 Happy  hour'), 'Happy hour'); Object.keys(LINES).forEac
 assert.equal(handTotal([{ r: 'A' }, { r: 'K' }]), 21); assert.equal(handTotal([{ r: 'A' }, { r: 'A' }, { r: '9' }]), 21); assert.equal(handTotal([{ r: 'K' }, { r: 'Q' }, { r: '5' }]), 25);
 const w = HORSES.map(() => 0); for (let i = 0; i < 40000; i++) w[pickHorse()]++; HORSES.forEach((h, i) => assert(Math.abs(w[i] / 40000 - h.p) < .012));
 console.log('ok, average rounds per game:', (rounds / N).toFixed(1));
+{ // Tall Boy Roulette: locked people never roll again, and every game ends with one person loose
+  let tot = 0; for (let g = 0; g < 2000; g++) { const n = 2 + g % 15, q = newCans(Array.from({ length: n }, (_, i) => 'p' + i)); let t = 0; while (!q.over) { assert(!q.locked.includes(q.ids[q.turn])); q.act = rollCan(q); assert(FACES[q.act] && odds(q)[q.act] > 0); nextCan(q); assert(++t < 600); } assert.equal(new Set(q.locked).size, n - 1); if (n === 10) tot += t; } console.log('roulette, 10 people: about', Math.round(tot / 133), 'rolls'); }
