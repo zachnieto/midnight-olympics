@@ -41,11 +41,12 @@ let want = false, low = null, last = null, running = null, upT, told = false; co
 const settle = () => running ??= (async () => {
   let tries = 0; while (want !== !!low) {
     if (want) { low = { none: true }; try { const s = await api('/me/player'), d = s?.device; let v = d?.volume_percent; if (s?.is_playing && d?.supports_volume === false && !told) { told = true; warn('Spotify cannot lower the volume on that device. Play from the Spotify app on this laptop.'); }
-      if (s?.is_playing && v > 0 && d.supports_volume !== false) { if (last && Date.now() - last.t < 15000 && Math.abs(v - last.q) < 3) v = last.v; const q = Math.max(1, Math.round(v * .2)); low = { v, q, id: d.id }; put('vol', low); await setVol(q, d.id); } } catch { /* talk over it */ } }
+      if (s?.is_playing && v > 0 && d.supports_volume !== false) { if (last && Date.now() - last.t < 15000 && Math.abs(v - last.q) < 3) v = last.v; const q = Math.max(1, Math.round(v * dj.under / 100)); low = { v, q, id: d.id }; put('vol', low); await setVol(q, d.id); } } catch { /* talk over it */ } }
     else { try { if (low.v) { await setVol(low.v, low.id); last = { ...low, t: Date.now() }; put('vol', null); } low = null; } catch (e) { if (!get('tok') || ++tries > 6) { low = null; break; } await nap(Math.max(1500, busyUntil - Date.now() + 500)); } }
   }
 })().finally(() => { running = null; });
 export const dj = {
+  get under() { return get('under') ?? 50; }, setUnder(n) { put('under', n); },
   duck() { if (!dj.connected) return null; clearTimeout(upT); want = true; return low && !running ? null : Promise.race([settle(), nap(700)]); },
   unduck(now) { clearTimeout(upT); if (want) upT = setTimeout(() => { want = false; settle(); }, now ? 0 : 500); },
   recover() { if (dj.connected && get('vol')?.v) { low = get('vol'); settle(); } },
