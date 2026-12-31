@@ -7,6 +7,7 @@ import { draft } from './draft.js';
 import { roulette } from './roulette.js';
 import { voice, voices, say, line, hush } from './voice.js';
 import { dj, REDIRECT } from './spotify.js';
+import { remote } from './remote.js';
 import { addEvidence, listEvidence, clearEvidence } from './evidence.js';
 
 const $ = q => document.querySelector(q), app = $('#app'), overlay = $('#overlay'), dlg = $('#dlg');
@@ -47,7 +48,7 @@ const teamBtns = (act, skipMe, suffix = '') => S.teams.map((t, i) => (skipMe && 
 const assigned = () => S.players.length && S.players.every(p => p.team != null && p.team < S.teamCount);
 function setupView() {
   const clash = S.bans.filter(b => assigned() && P(b.a).team === P(b.b).team);
-  app.innerHTML = `<main class="setup"><header><h1><span>Midnight</span> <span>Olympics</span></h1>${btn('review', 'Review cards', { k: 'go' })}${btn('arcade', 'Play a TV game')}${btn('cans', 'Tall Boy Roulette')}${btn('editor', 'Edit challenges')}${btn('mute', muted ? 'Sound off' : 'Sound on')}${btn('full', 'Full screen')}</header>
+  app.innerHTML = `<main class="setup"><header><h1><span>Midnight</span> <span>Olympics</span></h1>${btn('review', 'Review cards', { k: 'go' })}${btn('arcade', 'Play a TV game')}${btn('cans', 'Tall Boy Roulette')}${phoneBtn()}${btn('editor', 'Edit challenges')}${btn('mute', muted ? 'Sound off' : 'Sound on')}${btn('full', 'Full screen')}</header>
   <div class="cols"><div><section><h2>Players (${S.players.length})</h2>
    <form id="addp" class="row"><input id="pname" class="grow" placeholder="Name" aria-label="Player name" maxlength="18" autocomplete="off"><button class="go">Add player</button></form>
    ${S.players.length ? '' : '<p class="hint">Add everyone who is playing. Photos are optional and stay on this laptop.</p>'}
@@ -80,6 +81,16 @@ function spotDialog(err = '') {
 }
 const teamGrid = () => `<div class="teams">${Array.from({ length: S.phase === 'setup' ? S.teamCount : S.teams.length }, (_, t) => `<div class="team" data-team="${t}" style="--c:${L.COLORS[t]}"><h3>${L.NAMES[t]}</h3>${S.players.filter(p => p.team === t).map((p, i) => `<div class="chip" draggable="true" data-pid="${p.id}" style="animation:none">${face(p, 38, L.COLORS[t])}${esc(p.name)}<select data-ch="moveteam" data-v="${p.id}" aria-label="Team for ${esc(p.name)}">${L.NAMES.slice(0, S.phase === 'setup' ? S.teamCount : S.teams.length).map((n, j) => `<option value="${j}" ${j === t ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`).join('')}</div>`).join('')}</div>`;
 
+// ---- phone remote ----
+const phone = remote({ mute: () => A.mute(), onStatus: up => { if (up) toast('Phone remote is ready.'); render(); if (dlg.open && dlg.querySelector('[data-act=remote]')) refreshDlg(); }, info: () => {
+  const c = S.card && C(S.card.cid), on = S.phase !== 'setup', me = S.teams[S.turn], base = { play: on, muted, s: on ? `Round ${S.round}: ` + S.teams.map(t => `${t.name} ${t.medals}`).join(', ') : 'Midnight Olympics' };
+  if (!on) return { ...base, h: $('#stage').hidden ? 'Set up on the Mac' : 'TV game', d: $('#stage').hidden ? 'Add players and start the game there.' : '' };
+  if (S.phase === 'final') return { ...base, h: C(S.final.cid)?.title ?? 'Sudden death', d: S.final.locked ? 'Who won?' : 'Type the bets on the Mac, then lock them.' };
+  if (S.phase === 'over') return { ...base, h: 'Happy New Year', d: '' };
+  if (c && !busy) return { ...base, h: c.title, d: [S.card.actors, S.card.rivals ?? []].filter(x => x.length).map(x => x.map(i => P(i)?.name).join(', ')).join(' vs ') + (S.card.actors.length ? ': ' : '') + c.text };
+  return { ...base, h: !busy && !S.card && !S.newsSeen && S.news ? newsOf().title : me.name + ' is up', d: '' };
+} });
+const phoneBtn = () => btn('remote', phone.on ? (phone.up ? 'Phone remote on' : 'Phone remote: start the helper') : 'Phone remote', { p: phone.on });
 // ---- play ----
 function playView() {
   const me = S.teams[S.turn];
@@ -183,7 +194,7 @@ function setPhoto(id, src, w, h, flip) {
   write('mo-photos', photos); dlg.close(); rebuild(); render();
 }
 function hostDialog() {
-  open('Host menu', `<div class="row">${btn('skip', 'Skip this turn', { d: S.phase !== 'play' })}${btn('tofinal', 'Go to final event', { d: S.phase !== 'play' })}${btn('extend', 'Add 6 spaces', { d: S.phase !== 'play' || !!S.pending || S.board.len >= L.MAXLEN })}${btn('review', 'Review cards')}${btn('arcade', 'Play a TV game')}${btn('cans', 'Tall Boy Roulette')}${btn('editor', 'Edit challenges')}${btn('mute', muted ? 'Sound off' : 'Sound on')}${gfx()}${btn('full', 'Full screen')}${btn('evid', '📸 Take evidence')}${btn('reel', 'Evidence reel')}${btn('newgame', 'End game')}</div>
+  open('Host menu', `<div class="row">${btn('skip', 'Skip this turn', { d: S.phase !== 'play' })}${btn('tofinal', 'Go to final event', { d: S.phase !== 'play' })}${btn('extend', 'Add 6 spaces', { d: S.phase !== 'play' || !!S.pending || S.board.len >= L.MAXLEN })}${btn('review', 'Review cards')}${btn('arcade', 'Play a TV game')}${btn('cans', 'Tall Boy Roulette')}${phoneBtn()}${btn('editor', 'Edit challenges')}${btn('mute', muted ? 'Sound off' : 'Sound on')}${gfx()}${btn('full', 'Full screen')}${btn('evid', '📸 Take evidence')}${btn('reel', 'Evidence reel')}${btn('newgame', 'End game')}</div>
   <h3 style="margin:22px 0 8px;font-size:1.4rem">Sound</h3>${soundUI()}
   <h3 style="margin:22px 0 8px;font-size:1.4rem">Medals</h3><div class="row">${S.teams.map((t, i) => `<span class="row" style="margin-right:14px"><b style="color:${t.color}">${esc(t.name)} ${t.medals}</b>${btn('medal', '−', { v: i + ',-1', k: 'tog' })}${btn('medal', '+', { v: i + ',1', k: 'tog' })}</span>`).join('')}</div>
   <h3 style="margin:22px 0 8px;font-size:1.4rem">People</h3><form id="late" class="row"><input id="lname" class="grow" placeholder="Late arrival's name" aria-label="Late arrival's name" maxlength="18" autocomplete="off"><select id="lban" aria-label="Keep apart from"><option value="">Keep apart from nobody</option>${S.players.map(p => `<option value="${p.id}">Keep apart from ${esc(p.name)}</option>`).join('')}</select><button>Add to smallest team</button></form>
@@ -267,6 +278,7 @@ const A = {
   close: () => dlg.close(), yes() { answer(true); dlg.close(); }, editor: editorDialog, edit: v => editDialog(v), host: hostDialog, photo: photoDialog,
   voice() { voice.set({ on: !voice.on }); write('mo-voice', { on: voice.on, name: read('mo-voice', {}).name ?? '' }); say('Announcer reporting for duty.', true); render(); refreshDlg(); }, voicetest() { say(line('fail', S.players[0]?.name ?? 'Kevin'), true); },
   spot: () => spotDialog(), async spoff() { await dj.forget(); spotDialog(); }, sptest: async () => { if (await dj.play('Eye of the Tiger~Survivor', { sec: 10 })) toast('Playing for 10 seconds, then your music comes back.'); }, spback: () => dj.back(),
+  remote() { const v = !phone.on; write('mo-remote', v); phone.set(v); if (v) toast('Looking for the helper. Start phone-remote.pl in Terminal if you have not.'); render(); refreshDlg(); },
   mute() { muted = !muted; if (muted) hush(); write('mo-muted', muted); render(); refreshDlg(); },
   full() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); },
   snap(id) { const v = dlg.querySelector('video'); if (v?.videoWidth) setPhoto(id, v, v.videoWidth, v.videoHeight, true); },
@@ -365,3 +377,4 @@ document.addEventListener('keydown', e => { if (e.code === 'Space' && !rv && !dl
 voice.onVoices(() => { if (S.phase === 'setup' && !/INPUT|SELECT/.test(document.activeElement.tagName)) render(); });
 rebuild(); render(); let rung = false;
 startCountdown({ tone: (...a) => tone(...a), onZero: () => { if (!rung) { rung = true; say(line('zero'), true); dj.cue('midnight'); } board.fireworks(60); board.confetti(); sfx.win(); sfx.cheer(); }, onSoon: first => { if (dlg.open) dlg.close(); if (first) say(line('soon'), true); } });
+if (read('mo-remote', false)) phone.set(true);
