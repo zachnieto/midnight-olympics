@@ -46,7 +46,10 @@ export const SINGALONG = 'Mr. Brightside~The Killers|Sweet Caroline~Neil Diamond
 export const TUNES = [...SINGALONG, ...'Billie Jean~Michael Jackson|Thriller~Michael Jackson|Seven Nation Army~The White Stripes|Smells Like Teen Spirit~Nirvana|Take On Me~a-ha|Africa~TOTO|Crazy in Love~Beyoncé|Single Ladies~Beyoncé|Toxic~Britney Spears|...Baby One More Time~Britney Spears|Uptown Funk~Mark Ronson|Blinding Lights~The Weeknd|Bad Guy~Billie Eilish|Levitating~Dua Lipa|Old Town Road~Lil Nas X|Mo Bamba~Sheck Wes|Sicko Mode~Travis Scott|HUMBLE.~Kendrick Lamar|Not Like Us~Kendrick Lamar|God\'s Plan~Drake|Hotline Bling~Drake|In Da Club~50 Cent|Still D.R.E.~Dr. Dre|Yeah!~Usher|Lose Yourself~Eminem|Poker Face~Lady Gaga|Bring Me to Life~Evanescence|In the End~Linkin Park|Welcome to the Black Parade~My Chemical Romance|Dirt Off Your Shoulder~JAY-Z|Party Rock Anthem~LMFAO|Tik Tok~Kesha|Call Me Maybe~Carly Rae Jepsen|Shake It Off~Taylor Swift|Cruel Summer~Taylor Swift|Good as Hell~Lizzo|Closer~The Chainsmokers|Wake Me Up~Avicii|Levels~Avicii|Sandstorm~Darude|Eye of the Tiger~Survivor|Ice Ice Baby~Vanilla Ice|September~Earth, Wind & Fire|Stayin\' Alive~Bee Gees|Hot to Go!~Chappell Roan|Wannabe~Spice Girls|No Scrubs~TLC|Hips Don\'t Lie~Shakira|Gasolina~Daddy Yankee|Despacito~Luis Fonsi'.split('|')];
 
 const THINGS = [...'🍕🎸🐸🚒🍌👑🧦🌵🎳🦞🍾🧻🚀🐙🎩🥑🦩🔑🧀🎷🍩⏰🐢🌮🎈🪓💍🍒📸🚲'];
+// Names only, on purpose: working it out is the game.
+export const POSITIONS = ['Missionary', 'Big spoon, little spoon', 'Doggy style', 'Cowgirl', 'Reverse cowgirl', 'The wheelbarrow', 'Standing, against the wall', 'The lotus', 'Legs on the shoulders', 'The scissors', 'The lap dance', '69', 'The pretzel', 'The bent-over desk'];
 export const INFO4 = {
+  position: { how: 'Two willing teammates. The TV names a position. You have 12 seconds to get into it. Clothes stay on. The room judges. Get 2 of 3.' },
   memory: { how: 'Memorize the screen. Then one thing disappears. First team to shout what is missing gets a point. Five rounds, and they get harder.', now: true },
   tune: { how: 'Shout the song. Got it from 3 seconds: 3 points. 7 seconds: 2. 15 seconds: 1. Five songs, most points wins.', now: true },
   survey: { how: 'Six answers are on the board. Find four before three strikes. Strike out and the other teams can steal.', now: true },
@@ -86,6 +89,13 @@ export const shows = S => {
         S.say(y.q, true); view('Hold up 1-4 fingers', S.b('yes', 'Count down', 'Space')); S.key(k => { if (k !== 'yes') return; S.key(() => {}); view('3', ''); ['3', '2', '1', 'SHOW!'].forEach((c, i) => S.later(() => { S.el.querySelector('.cue').textContent = c; S.tone(i < 3 ? 520 : 980, 0, .15); }, i * 700));
           S.later(() => { view('SHOW!', S.b('yes', 'Show answer', 'Space')); S.key(j => { if (j !== 'yes') return; S.tone(784, 0, .25); S.say(op.find(o => o[1])[0], true); const mark = () => view('Tap every team that got it', ok.map(i => `<button data-tv="g${i}" class="tmb ${on[i] ? 'on' : ''}" aria-pressed="${!!on[i]}" style="--c:${S.teams[i].color}">${on[i] ? '✓ ' : ''}${S.teams[i].name}</button>`).join('') + S.b('yes', n < 7 ? 'Next' : 'Results', 'Space'), true); mark();
             S.key(x => { if (x === 'yes') { ok.forEach(i => { if (on[i]) pts[i]++; }); return next(); } if (x[0] === 'g') { on[x[1]] = !on[x[1]]; S.tone(660, 0, .06); mark(); } }); }); }, 2200); }); };
+      next();
+    },
+    position() {
+      const q = shuffle(POSITIONS); let n = 0; const top = c => `<span>Position ${n} of 3</span>${c ? `<span class="clk">${c}</span>` : `<span>${S.value()} right</span>`}`;
+      const next = () => { if (n >= 3 || S.value() >= 2) return S.over(`${S.value()} right`, S.value() >= 2 ? 'Suspiciously well rehearsed.' : 'We should not have had to watch that.'); n++; const t = `<div class="big mid">${q.pop()}</div>`; let stop;
+        const judge = () => { stop?.stop(); S.tone(980, 0, .4, 'square', .12); S.ui(t + '<p class="cue">FREEZE! Does the room buy it?</p>', S.b('yes', 'Nailed it', 'Space') + S.b('no', 'Nope'), top()); S.key(k => { if (k === 'yes') { S.set(S.value() + 1); S.tone(1047, 0, .3); } else if (k !== 'no') return; next(); }); };
+        S.ui(t + '<p class="cue">Get into it</p>', S.b('yes', 'Ready', 'Space') + (q.length ? S.b('pass', 'Different one', '→') : ''), top(12)); S.key(k => { if (k === 'yes') judge(); else if (k === 'pass' && q.length) { stop?.stop(); n--; next(); } }); stop = S.clock(12, judge); };
       next();
     },
     memory() {

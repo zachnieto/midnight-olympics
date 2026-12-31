@@ -54,6 +54,7 @@ for (let g = 0; g < N; g++) { // whole random games terminate and respect limits
 assert.equal(seen.size, 13);
 { const s = L.newState(); s.players = mk(4); s.players.forEach((p, i) => { p.team = i; }); L.startGame(s); const play = ok => { s.card = { kind: 'vault', cid: 'j1', actors: [] }; L.resolve(s, D, { ok }); }; // jackpot grows, caps, pays once, resets
   assert.equal(s.pot, 1); for (let i = 0; i < 5; i++) { s.card = { kind: 'all', cid: 'a15', actors: [] }; L.resolve(s, D, {}); } assert.equal(s.pot, L.MAXPOT);
+  { const pay = cid => { s.card = { kind: 'dare', cid, actors: [] }; const t = s.turn, m = s.teams[t].medals; s.news = null; L.resolve(s, D, { ok: 1 }); return s.teams[t].medals - m; }; assert.deepEqual([pay('d32'), pay('d30')], [2, 1]); }
   play(false); assert.equal(s.pot, 3); const t = s.turn, m = s.teams[t].medals; play(true); assert.equal(s.teams[t].medals, m + 3); assert.equal(s.pot, 1); }
 // deep dive: no answer sits in two tiers, and loose typing still lands
 DIVES.forEach(d => [...d.tiers, ...d.more].forEach((l, i) => l.forEach(ns => ns.forEach(n => assert.equal(sound(d, n)?.tier, i % 5, d.q + ': ' + n)))));

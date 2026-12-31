@@ -1,6 +1,7 @@
 // cat: event | all | solo | dare | vote | vault | rule | chaos | final
 // n = players per team, t = timer seconds, touch = skips people marked "no touching",
 // booze = skips people marked "not drinking", need = supplies, fx = automatic board effect,
+// pay = medals for a dare (default 1), truth = a question to answer,
 // stick = stays on screen as a rule until the team's next turn
 const c = (id, cat, title, text, spice = 1, o = {}) => ({ id, cat, title, text, spice, n: 1, t: 0, touch: false, booze: false, need: [], on: true, ...o });
 export const CATS = {
@@ -127,6 +128,7 @@ export const DEFAULTS = [
   c('t24', 'tv', 'The price is wrong', 'Every team bids on three real, ridiculous things. Closest without going over.', 1, { tv: 'price', goal: 0 }),
   c('t25', 'tv', '2026 in review', 'Seven questions about the year you just survived. Every team holds up fingers to answer.', 1, { tv: 'year', goal: 0 }),
   c('t26', 'tv', 'Finish the lyric', 'The music cuts out. Your team sings the next line. Get 2 of 3. The room is the judge.', 1, { tv: 'lyric', goal: 2 }),
+  c('t28', 'tv', 'Assume the position', 'Grab a willing teammate. The TV names a position and you two get into it. Clothes stay on. Get 2 of 3.', 3, { ...T, tv: 'position', goal: 2 }),
   c('t27', 'tv', 'Name that tune', 'Three seconds of a song. Shout it before anyone else. The longer you need, the less it is worth.', 1, { tv: 'tune', goal: 0 }),
   c('k8', 'casino', 'Champagne pop', 'The bottle will blow. Raise a hand to lock in. Last team to lock before it pops wins a medal. Anyone still in sips.', 1, { tv: 'pop' }),
   c('j1', 'vault', 'Crack the vault', 'One pong shot, one shooter. Sink it and take everything inside. Miss and your team sips.', 1, { need: ['cups', 'balls'] }),
@@ -204,6 +206,19 @@ export const DEFAULTS = [
   c('d27', 'dare', 'Dirty talk, clean words', 'Seduce a lamp using only things you would find at Home Depot.', 3, { t: 30 }),
   c('d28', 'dare', 'The worst toast', 'Raise a glass and toast your own worst decision of the year. Everyone drinks to it.', 2),
   c('d29', 'dare', 'Handcuffed to regret', 'Hold hands with a rival of their team\'s choosing until your next turn. Bathroom breaks are negotiable.', 2, { ...T, stick: true }),
+  // truth or drink
+  c('q1t', 'dare', 'Truth: location, location', 'Where is the riskiest place you have had sex?', 3, { truth: true }),
+  c('q2t', 'dare', 'Truth: walked in on', 'Have you ever been caught masturbating? If yes, by who?', 3, { truth: true }),
+  c('q3t', 'dare', 'Truth: blooper reel', 'What is the most embarrassing thing that has happened to you during sex?', 3, { truth: true }),
+  c('q4t', 'dare', 'Truth: higher or lower', 'Your body count. The room guesses first. You say higher or lower until they get it.', 3, { truth: true, pay: 2 }),
+  c('q5t', 'dare', 'Truth: signature move', 'What is your favorite sex position? Defend your answer.', 3, { truth: true }),
+  c('q6t', 'dare', 'Truth: double booked', 'Have you ever gotten with more than one person in a day? If yes, how was the scheduling?', 3, { truth: true }),
+  c('q7t', 'dare', 'Truth: film buff', 'Name three famous porn stars in 10 seconds.', 3, { truth: true, t: 10 }),
+  c('q8t', 'dare', 'Truth: human resources', 'Have you ever slept with a coworker? If yes, what happened at work the next day?', 3, { truth: true }),
+  c('q9t', 'dare', 'Truth: plus one', 'Would you ever have a threesome? Have you?', 3, { truth: true, pay: 2 }),
+  c('d30', 'dare', 'Coat check', 'Remove one item of clothing. The team to your left picks which. Shoes and socks do not count.', 3),
+  c('d31', 'dare', 'Foot rub', 'Give the first willing person to your left a one-minute foot massage.', 3, { ...T, t: 60 }),
+  c('d32', 'dare', 'Topless bar', 'Play with your top off until your next turn. No photos.', 3, { stick: true, pay: 2 }),
   c('g7', 'group', 'Buffalo', 'Everyone drinks with their weaker hand for the next minute. Anyone caught finishes their drink.', 1, { t: 60 }),
   c('g8', 'group', 'Ten fingers, one liar', 'Everyone says one thing they did this year. Lying is allowed. The room calls out one liar. Caught lying, they drink 2. Telling the truth, everyone else drinks.', 2),
   c('g9', 'group', 'Straight face', 'Go around the room whispering something awful to the person on your left. Laugh and you drink.', 2),

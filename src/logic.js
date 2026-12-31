@@ -171,7 +171,7 @@ export function resolve(s, all, r) {
   } else if (k === 'solo') {
     if (r.ok) { me.pos = Math.min(s.board.len, me.pos + 2); msg = `${me.name} moves up 2 spaces.`; } else msg = `${who?.name ?? me.name} sips.`;
   } else if (k === 'dare') {
-    if (r.ok) { const m = s.news === 'double' ? 2 : 1; me.medals += m; msg = `${me.name} earns ${m === 1 ? 'a medal' : '2 medals'}.`; }
+    if (r.ok) { const m = Math.min(3, (c.pay ?? 1) * (s.news === 'double' ? 2 : 1)); me.medals += m; msg = `${me.name} earns ${m === 1 ? 'a medal' : m + ' medals'}.`; }
     else if (r.free && who && !who.skipped) { who.skipped = true; msg = `${who.name} used their free skip.`; }
     else msg = `${who?.name ?? me.name} sips.`;
   } else if (k === 'rule') { s.rules.push({ team: s.turn, title: c.title, text: c.text }); msg = `New rule until ${me.name}'s next turn.`; }
