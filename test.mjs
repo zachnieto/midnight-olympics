@@ -4,6 +4,7 @@ import { DEFAULTS as D } from './src/challenges.js';
 import { DIVES, SORTS, PLACES, sound, miles, roundness } from './src/viral.js';
 import { SURVEYS, POINTS, TUNES, match, closest } from './src/shows.js';
 import { PRICES, YEAR } from './src/facts.js';
+import { drawOrder } from './src/draft.js';
 import { clean, line, LINES } from './src/voice.js';
 import { PPP } from './src/games.js';
 import { handTotal, HORSES, pickHorse } from './src/tv.js';
@@ -17,6 +18,8 @@ for (let len = 14; len <= L.MAXLEN; len++) for (let i = 0; i < 20; i++) { // eve
   let r = L.walk(b, t, 4); assert.deepEqual([t.pos, r.left], [f, 3]); r = L.walk(b, t, 3, 'alley'); assert.deepEqual([t.pos, t.alley, r.left], [f + 6, false, 0]);
   const m = { pos: f, alley: false }; L.walk(b, m, 3, 'main'); assert.deepEqual(m, { pos: f + 3, alley: false }); }
 assert.equal(new Set(D.map(c => c.id)).size, D.length);
+{ const ps = mk(13).map((p, i) => ({ ...p, team: i % 4 })), o = drawOrder(ps, 4); assert.equal(new Set(o).size, 13); assert.equal(new Set(o.slice(0, 4).map(p => p.team)).size, 4); } // the draw names everyone once, one per team each round
+{ const p = (id, did, missed, picked) => ({ id, did, missed, picked }); assert.deepEqual(L.awards({ players: [p('a', 3, 5, 9), p('b', 1, 2, 4), p('c', 0, 0, 1)] }).map(x => x.id + x.text), ['a3 challenges done', 'b2 failures', 'cCalled up 1 time']); assert.deepEqual(L.awards({ players: [{ id: 'x' }] }), []); }
 for (let i = 0; i < 500; i++) { // bans hold, sizes balanced
   const ps = mk(12 + i % 6), bans = [0, 2, 4, 6].map(j => ({ a: 'p' + j, b: 'p' + (j + 1) })).concat({ a: 'p0', b: 'p2' }), k = 2 + i % 5;
   const m = L.makeTeams(ps, bans, k); assert(m);

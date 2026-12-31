@@ -3,6 +3,7 @@ import { CATS, DEFAULTS, SUPPLIES } from './challenges.js';
 import { createBoard } from './board.js';
 import { runTV } from './tv.js';
 import { startCountdown } from './midnight.js';
+import { draft } from './draft.js';
 import { voice, voices, say, line, hush } from './voice.js';
 import { dj, REDIRECT } from './spotify.js';
 import { addEvidence, listEvidence, clearEvidence } from './evidence.js';
@@ -27,6 +28,7 @@ if (S.card?.kind === 'couple') L.draw(S, all, 'dare');
 let board; const none = async () => {};
 try { board = createBoard($('#scene')); } catch (e) { console.error(e); board = new Proxy({ move: none, rollDie: none, intro: none }, { get: (o, k) => o[k] ?? (() => {}) });  setTimeout(() => toast('3D is unavailable here. The game still works.')); }
 
+let simple = read('mo-simple', false); board.setSimple(simple);
 voice.set(read('mo-voice', {})); voice.muteWhen(() => muted); dj.onWarn(m => toast(m));
 // ---- sound (synthesized) ----
 let ac;
@@ -55,7 +57,7 @@ function setupView() {
    <p class="hint">These two never end up on the same team.</p>
    <ul class="list">${S.bans.map((b, i) => `<li><span class="nm">${esc(P(b.a).name)} and ${esc(P(b.b).name)}</span>${btn('unban', '✕', { v: i, k: 'tog' })}</li>`).join('')}</ul></section>
   <section><h2>Sound</h2>${soundUI()}</section>
-  <section><h2>Settings</h2><div class="row"><label>Teams <select data-ch="teams">${[2, 3, 4, 5, 6].map(n => `<option ${n === S.teamCount ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+  <section><h2>Settings</h2><div class="row" style="margin-bottom:12px">${gfx()}<span class="hint">Turn on if the street looks choppy.</span></div><div class="row"><label>Teams <select data-ch="teams">${[2, 3, 4, 5, 6].map(n => `<option ${n === S.teamCount ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
    <label>Spice <select data-ch="spice">${['Tame', 'Flirty', 'Unhinged'].map((n, i) => `<option value="${i + 1}" ${i + 1 === S.spice ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
    <label style="margin:14px 0 4px">Street length <input type="range" class="grow" data-ch="len" min="14" max="40" value="${S.len}"><b>${S.len} spaces</b></label><p class="hint">About ${Math.round(S.len / 5.4)} turns per team: ${L.estimate(S.len, S.teamCount).join(' to ')} minutes with ${S.teamCount} teams, depending on how much everyone lingers. You can add spaces mid-game from the Host menu. Most medals wins. Reaching the rooftop first earns 3 and starts the final.</p>
    <p class="hint">Spaces on the street</p><div class="row" style="margin-bottom:12px">${L.TYPES.map(x => btn('type', CATS[x].icon + ' ' + CATS[x].name, { v: x, k: 'tog', p: !S.off.includes(x) })).join('')}</div>
@@ -65,14 +67,14 @@ function setupView() {
    ${clash.length ? `<p class="hint" style="color:#ff9ec9">Same team: ${clash.map(b => esc(P(b.a).name) + ' and ' + esc(P(b.b).name)).join(', ')}</p>` : ''}
    ${assigned() ? teamGrid() : ''}</section></main>`;
 }
+const gfx = () => btn('gfx', 'Simple graphics ' + (simple ? 'on' : 'off'), { k: 'tog', p: simple });
 const soundUI = () => `<div class="row">${btn('voice', 'Announcer ' + (voice.on ? 'on' : 'off'), { k: 'tog', p: voice.on })}${voice.on ? `<select data-ch="voice" class="grow" aria-label="Announcer voice">${voices().map(v => `<option ${v.name === voice.name ? 'selected' : ''}>${esc(v.name)}</option>`).join('') || '<option>No voices found</option>'}</select>${btn('voicetest', 'Test')}` : ''}</div><div class="row" style="margin-top:8px">${btn('spot', dj.connected ? 'Spotify connected' : 'Connect Spotify', { k: 'tog', p: dj.connected })}${djMode()}</div>`;
 const djMode = () => dj.connected ? `<label>Takes over <select data-ch="djmode">${[['off', 'never'], ['big', 'for big moments'], ['all', 'on every space']].map(([v, t]) => `<option value="${v}" ${v === dj.mode ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : '';
 function spotDialog(err = '') {
   open('Spotify', dj.connected ? `<p>Connected. The game borrows the music for a moment, then puts your song back where it was.</p><div class="row">${djMode()}${btn('sptest', 'Test it', { k: 'go' })}${btn('spback', 'Give me my music back')}${btn('spoff', 'Disconnect')}</div><p class="hint">Start your playlist in the Spotify app first. Needs Premium.</p>`
     : `<ol class="steps"><li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a>, log in, and create an app. Any name works. Tick <b>Web API</b>.</li><li>For Redirect URI, enter exactly <code>${REDIRECT}</code></li><li>Copy the app's <b>Client ID</b> here:<form id="spid" class="row"><input class="grow" value="${esc(dj.id)}" placeholder="Client ID" aria-label="Client ID" autocomplete="off" spellcheck="false"><button class="go">Log in to Spotify</button></form></li><li>After you agree, the page will say it can't be reached. That is expected. Copy its whole address and paste it here:<form id="spurl" class="row"><input class="grow" placeholder="${REDIRECT}?code=..." aria-label="Address from the page" autocomplete="off" spellcheck="false"><button>Finish</button></form></li></ol><p class="hint" role="alert" style="color:#ff9ec9">${esc(err)}</p><p class="hint">Needs Spotify Premium. The login stays in this browser on this laptop.</p>`); dlg.classList.add('wide');
 }
-let reveal = false;
-const teamGrid = () => `<div class="teams">${Array.from({ length: S.phase === 'setup' ? S.teamCount : S.teams.length }, (_, t) => `<div class="team" data-team="${t}" style="--c:${L.COLORS[t]}"><h3>${L.NAMES[t]}</h3>${S.players.filter(p => p.team === t).map((p, i) => `<div class="chip" draggable="true" data-pid="${p.id}" style="${reveal ? `animation-delay:${(i * S.teamCount + t) * .16}s` : 'animation:none'}">${face(p, 38, L.COLORS[t])}${esc(p.name)}<select data-ch="moveteam" data-v="${p.id}" aria-label="Team for ${esc(p.name)}">${L.NAMES.slice(0, S.phase === 'setup' ? S.teamCount : S.teams.length).map((n, j) => `<option value="${j}" ${j === t ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`).join('')}</div>`).join('')}</div>`;
+const teamGrid = () => `<div class="teams">${Array.from({ length: S.phase === 'setup' ? S.teamCount : S.teams.length }, (_, t) => `<div class="team" data-team="${t}" style="--c:${L.COLORS[t]}"><h3>${L.NAMES[t]}</h3>${S.players.filter(p => p.team === t).map((p, i) => `<div class="chip" draggable="true" data-pid="${p.id}" style="animation:none">${face(p, 38, L.COLORS[t])}${esc(p.name)}<select data-ch="moveteam" data-v="${p.id}" aria-label="Team for ${esc(p.name)}">${L.NAMES.slice(0, S.phase === 'setup' ? S.teamCount : S.teams.length).map((n, j) => `<option value="${j}" ${j === t ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`).join('')}</div>`).join('')}</div>`;
 
 // ---- play ----
 function playView() {
@@ -136,7 +138,8 @@ function overView() {
   const r = S.teams.map((t, i) => ({ ...t, i })).sort((a, b) => b.medals - a.medals), top = r.filter(t => t.medals === r[0].medals), low = r.filter(t => t.medals === r.at(-1).medals), names = a => a.map(t => esc(t.name)).join(' and ');
   overlay.innerHTML = shell('final', 'Happy New Year', `<h2>${top.length > 1 ? 'Tie: ' + names(top) : names(top) + ' wins'}</h2>${top.length > 1 ? '<p>Settle it with one pong shot each, sudden death.</p>' : ''}
    <ol class="rank">${r.map(t => `<li><span style="color:${t.color};-webkit-text-stroke:1px #22143f">●</span><span>${esc(t.name)}</span><span>🏅 ${t.medals}</span></li>`).join('')}</ol>${low.length < r.length ? `<p>${names(low)} give${low.length > 1 ? '' : 's'} the midnight toast.</p>` : ''}
-   <div class="row">${btn('reel', 'Tonight\'s evidence', { k: 'pri' })}${btn('fw', 'More fireworks')}${btn('again', 'Play again')}${btn('undo', 'Undo', { d: !undo.length })}</div>`);
+   <div class="row">${btn('reel', 'Tonight\'s evidence', { k: 'pri' })}${btn('fw', 'More fireworks')}${btn('again', 'Play again')}${btn('undo', 'Undo', { d: !undo.length })}</div>`)
+   + `<div class="awards">${L.awards(S).map(a => `<div>${face(P(a.id), 64, S.teams[P(a.id).team]?.color)}<p><small>${a.title}</small><b>${esc(P(a.id).name)}</b><span>${a.text}</span></p></div>`).join('')}</div>`;
 }
 let shownCard = null, podiumOn = false;
 function render() {
@@ -176,7 +179,7 @@ function setPhoto(id, src, w, h, flip) {
   write('mo-photos', photos); dlg.close(); rebuild(); render();
 }
 function hostDialog() {
-  open('Host menu', `<div class="row">${btn('skip', 'Skip this turn', { d: S.phase !== 'play' })}${btn('tofinal', 'Go to final event', { d: S.phase !== 'play' })}${btn('extend', 'Add 6 spaces', { d: S.phase !== 'play' || !!S.pending || S.board.len >= L.MAXLEN })}${btn('review', 'Review cards')}${btn('arcade', 'Play a TV game')}${btn('editor', 'Edit challenges')}${btn('mute', muted ? 'Sound off' : 'Sound on')}${btn('voice', 'Announcer ' + (voice.on ? 'on' : 'off'))}${btn('spot', 'Spotify')}${btn('full', 'Full screen')}${btn('evid', '📸 Take evidence')}${btn('reel', 'Evidence reel')}${btn('newgame', 'End game')}</div>
+  open('Host menu', `<div class="row">${btn('skip', 'Skip this turn', { d: S.phase !== 'play' })}${btn('tofinal', 'Go to final event', { d: S.phase !== 'play' })}${btn('extend', 'Add 6 spaces', { d: S.phase !== 'play' || !!S.pending || S.board.len >= L.MAXLEN })}${btn('review', 'Review cards')}${btn('arcade', 'Play a TV game')}${btn('editor', 'Edit challenges')}${btn('mute', muted ? 'Sound off' : 'Sound on')}${btn('voice', 'Announcer ' + (voice.on ? 'on' : 'off'))}${btn('spot', 'Spotify')}${gfx()}${btn('full', 'Full screen')}${btn('evid', '📸 Take evidence')}${btn('reel', 'Evidence reel')}${btn('newgame', 'End game')}</div>
   <h3 style="margin:22px 0 8px;font-size:1.4rem">Medals</h3><div class="row">${S.teams.map((t, i) => `<span class="row" style="margin-right:14px"><b style="color:${t.color}">${esc(t.name)} ${t.medals}</b>${btn('medal', '−', { v: i + ',-1', k: 'tog' })}${btn('medal', '+', { v: i + ',1', k: 'tog' })}</span>`).join('')}</div>
   <h3 style="margin:22px 0 8px;font-size:1.4rem">People</h3><form id="late" class="row"><input id="lname" class="grow" placeholder="Late arrival's name" aria-label="Late arrival's name" maxlength="18" autocomplete="off"><select id="lban" aria-label="Keep apart from"><option value="">Keep apart from nobody</option>${S.players.map(p => `<option value="${p.id}">Keep apart from ${esc(p.name)}</option>`).join('')}</select><button>Add to smallest team</button></form>
   <ul class="list">${S.players.map(p => `<li>${face(p, 38, S.teams[p.team]?.color)}<span class="nm">${esc(p.name)}</span>${btn('photo', 'Photo', { v: p.id, k: 'tog' })}${btn('nodrink', 'Not drinking', { v: p.id, k: 'tog', p: p.noDrink })}${btn('notouch', 'No touching', { v: p.id, k: 'tog', p: p.noTouch })}<select data-ch="moveteam" data-v="${p.id}" aria-label="Team for ${esc(p.name)}">${S.teams.map((t, i) => `<option value="${i}" ${i === p.team ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>${btn('delp', 'Left', { v: p.id, k: 'tog' })}</li>`).join('')}</ul>`);
@@ -273,7 +276,7 @@ const A = {
   unban(i) { S.bans.splice(+i, 1); save(); render(); },
   type(x) { S.off = S.off.includes(x) ? S.off.filter(y => y !== x) : [...S.off, x]; save(); render(); },
   supply(x) { S.missing = S.missing.includes(x) ? S.missing.filter(y => y !== x) : [...S.missing, x]; save(); render(); },
-  shuffle() { const m = L.makeTeams(S.players, S.bans, S.teamCount); if (!m) return toast('No split fits those keep-apart pairs. Add a team or remove a pair.'); S.players.forEach(p => { p.team = m[p.id]; }); save(); reveal = true; render(); reveal = false; sfx.win(); $('.teams').scrollIntoView({ behavior: 'smooth', block: 'center' }); },
+  shuffle() { const m = L.makeTeams(S.players, S.bans, S.teamCount); if (!m) return toast('No split fits those keep-apart pairs. Add a team or remove a pair.'); S.players.forEach(p => { p.team = m[p.id]; }); save(); render(); draft({ players: S.players, k: S.teamCount, face, esc, tone, say, sfx }).then(v => { if (v === 'again') return A.shuffle(); $('.teams').scrollIntoView({ behavior: 'smooth', block: 'center' }); }); },
   async start() { undo = []; L.startGame(S); save(); rebuild(); scrollTo(0, 0); busy = true; render(); sfx.win(); board.fireworks(6); say(line('start'), true); await board.intro(); busy = false; render(); nextUp(); },
   async evclear() { if (!await ask('Delete every evidence photo from tonight? This cannot be undone.', 'Delete all')) return; await clearEvidence(); toast('Evidence destroyed.'); },
   newsok() { S.newsSeen = true; save(); render(); hush(); nextUp(); },
@@ -298,6 +301,7 @@ const A = {
     const w = S.teams.findIndex((t, i) => t.medals > medals[i]), solo = kind === 'solo' || kind === 'dare'; hush(); if (!r.void) { if (solo && who && !r.free) say(line(r.ok ? 'did' : 'fail', who)); else if (won && w >= 0 && S.teams.filter((t, i) => t.medals > medals[i]).length === 1) say(line('win', S.teams[w].name)); }
     busy = true; render(); if (tms !== JSON.stringify(S.players.map(p => p.team))) { board.setTeams(S.teams, S.players, photos); } await glide(before); await new Promise(r => setTimeout(r, won ? 1200 : 300)); busy = false; render(); if (S.card?.kind === 'all') dj.cue('all'); nextUp();
   },
+  gfx() { simple = !simple; write('mo-simple', simple); board.setSimple(simple); render(); refreshDlg(); },
   undo() { if (!undo.length || busy) return; S = JSON.parse(undo.pop()); save(); rebuild(); render(); toast('Undone.'); },
   skip() { snap(); L.advance(S, all); save(); dlg.close(); render(); nextUp(); },
   extend() { snap(); L.extend(S, 6); save(); dlg.close(); rebuild(); render(); toast(`The street is now ${S.board.len} spaces long.`); },
