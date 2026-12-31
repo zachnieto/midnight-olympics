@@ -82,14 +82,23 @@ function spotDialog(err = '') {
 const teamGrid = () => `<div class="teams">${Array.from({ length: S.phase === 'setup' ? S.teamCount : S.teams.length }, (_, t) => `<div class="team" data-team="${t}" style="--c:${L.COLORS[t]}"><h3>${L.NAMES[t]}</h3>${S.players.filter(p => p.team === t).map((p, i) => `<div class="chip" draggable="true" data-pid="${p.id}" style="animation:none">${face(p, 38, L.COLORS[t])}${esc(p.name)}<select data-ch="moveteam" data-v="${p.id}" aria-label="Team for ${esc(p.name)}">${L.NAMES.slice(0, S.phase === 'setup' ? S.teamCount : S.teams.length).map((n, j) => `<option value="${j}" ${j === t ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`).join('')}</div>`).join('')}</div>`;
 
 // ---- phone remote ----
-const phone = remote({ mute: () => A.mute(), onStatus: up => { if (up) toast('Phone remote is ready.'); render(); if (dlg.open && dlg.querySelector('[data-act=remote]')) refreshDlg(); }, info: () => {
-  const c = S.card && C(S.card.cid), on = S.phase !== 'setup', me = S.teams[S.turn], base = { play: on, muted, s: on ? `Round ${S.round}` : 'Midnight Olympics', teams: on ? S.teams.map((t, i) => ({ n: t.name, c: t.color, m: t.medals, on: S.phase === 'play' && i === S.turn })) : [], k: on && S.phase === 'play' ? me.color : '#ffd76a', ic: on ? '🎲' : '🏅' };
-  if (!on) return { ...base, h: $('#stage').hidden ? 'Set up on the Mac' : 'TV game', d: $('#stage').hidden ? 'Add players and start the game there.' : '' };
+const phone = remote({ person: o => fromPhone(o), mute: () => A.mute(), onStatus: up => { if (up) toast('Phone remote is ready.'); render(); if (dlg.open && dlg.querySelector('[data-act=remote]')) refreshDlg(); }, info: () => {
+  const c = S.card && C(S.card.cid), on = S.phase !== 'setup', me = S.teams[S.turn], base = { play: on, muted, p: S.players.map(p => ({ id: p.id, n: p.name, ph: !!photos[p.id] })), s: on ? `Round ${S.round}` : 'Midnight Olympics', teams: on ? S.teams.map((t, i) => ({ n: t.name, c: t.color, m: t.medals, on: S.phase === 'play' && i === S.turn })) : [], k: on && S.phase === 'play' ? me.color : '#ffd76a', ic: on ? '🎲' : '🏅' };
+  if (!on) return { ...base, h: $('#stage').hidden ? 'Set up on the Mac' : 'TV game', d: $('#stage').hidden ? 'Add players here. Then shuffle teams and start on the Mac.' : '' };
   if (S.phase === 'final') return { ...base, ic: '🎆', h: C(S.final.cid)?.title ?? 'Sudden death', d: S.final.locked ? 'Who won?' : 'Type the bets on the Mac, then lock them.' };
   if (S.phase === 'over') return { ...base, ic: '🎆', h: 'Happy New Year', d: '' };
   if (c && !busy) return { ...base, k: CATS[S.card.kind].color, ic: CATS[S.card.kind].icon, h: c.title, d: [S.card.actors, S.card.rivals ?? []].filter(x => x.length).map(x => x.map(i => P(i)?.name).join(', ')).join(' vs ') + (S.card.actors.length ? ': ' : '') + c.text };
   return { ...base, h: !busy && !S.card && !S.newsSeen && S.news ? newsOf().title : me.name + ' is up', d: '' };
 } });
+function fromPhone({ id, name, img }) { // someone joined, or took a photo, on the phone
+  if (busy) return false;
+  let p = P(id); const n = String(name ?? '').trim().slice(0, 18);
+  if (!p && n) { p = S.players.find(x => x.name.toLowerCase() === n.toLowerCase()); if (p && !img) { toast(`${p.name} is already in.`); return true; }
+    if (!p) { p = { id: 'p' + Date.now() + Math.floor(Math.random() * 999), name: n, noDrink: false, noTouch: false, team: null, picked: 0 }; if (S.phase !== 'setup') { snap(); L.placeLate(S, p); } S.players.push(p); toast(S.phase === 'setup' ? `${n} is in.` : `${n} joins ${S.teams[p.team].name}.`); } }
+  if (!p) return true;
+  if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(img ?? '')) { photos[p.id] = img; write('mo-photos', photos); }
+  const el = $('#pname'), typed = el?.value, had = document.activeElement === el; save(); rebuild(); render(); if (typed) $('#pname').value = typed; if (had) $('#pname').focus(); refreshDlg(); return true;
+}
 const phoneBtn = () => btn('remote', phone.on ? (phone.up ? 'Phone remote on' : 'Phone remote: start the helper') : 'Phone remote', { p: phone.on });
 // ---- play ----
 function playView() {
