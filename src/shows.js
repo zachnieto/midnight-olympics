@@ -47,7 +47,7 @@ export const INFO4 = {
   tune: { how: 'Shout the song. Got it from 3 seconds: 3 points. 7 seconds: 2. 15 seconds: 1. Five songs, most points wins.', now: true },
   survey: { how: 'Six answers are on the board. Find four before three strikes. Strike out and the other teams can steal.', now: true },
   price: { how: 'Every team bids on three real, ridiculous things. Closest without going over wins each one. The last counts double.', now: true },
-  year: { how: 'Seven questions about 2026. On "point", every team holds up 1, 2, 3 or 4 fingers. Most right wins.', now: true },
+  year: { how: 'Seven questions about 2026. On "show", every team holds up 1, 2, 3 or 4 fingers to answer. Most right wins.', now: true },
   lyric: { how: 'Your DJ plays the song. When the TV screams CUT, they pause it and your team sings the next line. Get 2 of 3.' },
 };
 const usd = n => '$' + n.toLocaleString('en-US');
@@ -79,8 +79,8 @@ export const shows = S => {
       const pts = S.teams.map(() => 0), qs = S.deal('year', YEAR.map(y => y.q), 7).slice(0, 7).map(q => YEAR.find(y => y.q === q)); let n = 0;
       const next = () => { if (n >= qs.length) return winner(pts, 'The most online team in the room.'); const y = qs[n++], op = y.options.map((t, i) => [t, i === 0]).sort(() => Math.random() - .5), on = {}; S.seen.year.add(y.q);
         const view = (cue, foot, ans) => S.ui(`<div class="yq">${S.esc(y.q)}</div><div class="yo">${op.map(([t, r], i) => `<div class="${ans ? (r ? 'hit' : 'dim') : ''}"><b>${i + 1}</b>${S.esc(t)}</div>`).join('')}</div><p class="cue">${cue}</p>`, foot, `<span>${n} of 7</span>${tally(pts)}`);
-        S.say(y.q, true); view('Fingers ready', S.b('yes', 'Point!', 'Space')); S.key(k => { if (k !== 'yes') return; S.key(() => {}); view('3', ''); ['3', '2', '1', 'POINT!'].forEach((c, i) => S.later(() => { S.el.querySelector('.cue').textContent = c; S.tone(i < 3 ? 520 : 980, 0, .15); }, i * 700));
-          S.later(() => { view('POINT!', S.b('yes', 'Show answer', 'Space')); S.key(j => { if (j !== 'yes') return; S.tone(784, 0, .25); S.say(op.find(o => o[1])[0], true); const mark = () => view('Tap every team that got it', ok.map(i => `<button data-tv="g${i}" class="tmb ${on[i] ? 'on' : ''}" aria-pressed="${!!on[i]}" style="--c:${S.teams[i].color}">${on[i] ? '✓ ' : ''}${S.teams[i].name}</button>`).join('') + S.b('yes', n < 7 ? 'Next' : 'Results', 'Space'), true); mark();
+        S.say(y.q, true); view('Hold up 1-4 fingers', S.b('yes', 'Count down', 'Space')); S.key(k => { if (k !== 'yes') return; S.key(() => {}); view('3', ''); ['3', '2', '1', 'SHOW!'].forEach((c, i) => S.later(() => { S.el.querySelector('.cue').textContent = c; S.tone(i < 3 ? 520 : 980, 0, .15); }, i * 700));
+          S.later(() => { view('SHOW!', S.b('yes', 'Show answer', 'Space')); S.key(j => { if (j !== 'yes') return; S.tone(784, 0, .25); S.say(op.find(o => o[1])[0], true); const mark = () => view('Tap every team that got it', ok.map(i => `<button data-tv="g${i}" class="tmb ${on[i] ? 'on' : ''}" aria-pressed="${!!on[i]}" style="--c:${S.teams[i].color}">${on[i] ? '✓ ' : ''}${S.teams[i].name}</button>`).join('') + S.b('yes', n < 7 ? 'Next' : 'Results', 'Space'), true); mark();
             S.key(x => { if (x === 'yes') { ok.forEach(i => { if (on[i]) pts[i]++; }); return next(); } if (x[0] === 'g') { on[x[1]] = !on[x[1]]; S.tone(660, 0, .06); mark(); } }); }); }, 2200); }); };
       next();
     },
