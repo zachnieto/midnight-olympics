@@ -27,7 +27,7 @@ while (1) {
     elsif ($p eq "/$key") { reply($s, '200 OK', 'text/html', $page) }
     elsif ($p eq "/$key/s") { reply($s, '200 OK', 'application/json', time - $pushed < 5 ? $state : 'null') }
     elsif ($p eq "/$key/t" && $m eq 'POST') { push @taps, [$body, time] if $body =~ /\A\d{1,16}-\w{1,8}\z/ && @taps < 20; reply($s, '200 OK', 'text/plain', 'ok') }
-    elsif ($p eq "/$key/p" && $m eq 'POST') { my $ok = $body =~ m{\A[A-Za-z0-9+/=]{4,300000}\z} && @taps < 20; push @taps, ["p:$body", time] if $ok; reply($s, $ok ? '200 OK' : '400 No', 'text/plain', 'ok') } # a new player or photo, base64 so it is always safe to pass on
+    elsif ($p eq "/$key/p" && $m eq 'POST') { my $ok = length $body <= 300_000 && $body =~ m{\A[A-Za-z0-9+/=]+\z} && @taps < 20; push @taps, ["p:$body", time] if $ok; reply($s, $ok ? '200 OK' : '400 No', 'text/plain', 'ok') } # a new player or photo, base64 so it is always safe to pass on
     else { reply($s, '404 Not found', 'text/plain', 'Wrong address. Check the code in the Terminal window on the Mac.') }
   }
   for (values %c) { drop($_->{s}) if time - $_->{t} > 10 } # browsers open spare connections and leave them
