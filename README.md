@@ -17,7 +17,7 @@ There is nothing to install and no account. It is one file, and it works offline
 
 **Good to have:** 8 to 13 people, drinks, plastic cups, ping pong balls, a deck of cards and a table. The setup screen lists every supply. Turn off what you don't have and those challenges disappear.
 
-A game with 4 teams and 24 spaces takes roughly 90 minutes or more. The setup screen shows an estimate, and you can make the street longer in the middle of a game.
+A game with 4 teams and 24 spaces takes about 55 to 100 minutes. The setup screen shows an estimate for your group, and you can make the street longer in the middle of a game.
 
 ## How it works
 
