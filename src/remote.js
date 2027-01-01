@@ -6,11 +6,11 @@ export function remote({ info, mute, person, onStatus }) {
   const seen = b => !b.disabled && b.getClientRects().length > 0;
   function look() { // topmost screen wins, like it does on the TV
     const dlg = $('#dlg'), stage = $('#stage'), g = info(); let root = null, h = g.h, d = g.d, sel = 'button';
-    if (dlg.open) { if ($('#dlg [data-act=yes]')) { root = dlg; h = $('#dlg p')?.textContent ?? 'Are you sure?'; d = ''; } else { root = dlg; sel = 'header [data-act=close]'; h = 'A menu is open on the Mac'; d = 'Finish there, or close it.'; } }
+    if (dlg.open) { if ($('#dlg [data-act=yes]')) { root = dlg; h = $('#dlg p')?.textContent ?? 'Are you sure?'; d = ''; } else { root = dlg; sel = 'header [data-act=close]'; h = 'A menu is open on the computer'; d = 'Finish there, or close it.'; } }
     else if ($('#cans')) { root = $('#cans'); h = 'Tall Boy Roulette'; d = ''; sel = 'button[data-cn]:not([data-cn^=t])'; }
     else if ($('#draft')) { root = $('#draft'); h = 'The draw'; d = ''; }
-    else if (!$('#review').hidden) { h = 'Reviewing cards on the Mac'; d = ''; }
-    else if (!stage.hidden) { root = stage; h = g.h; d = stage.querySelector('input, canvas') ? 'This part needs the Mac.' : ''; }
+    else if (!$('#review').hidden) { h = 'Reviewing cards on the computer'; d = ''; }
+    else if (!stage.hidden) { root = stage; h = g.h; d = stage.querySelector('input, canvas') ? 'This part needs the computer.' : ''; }
     else if ($('#overlay').childElementCount) root = $('#overlay');
     else if (g.play) { root = $('#app'); sel = '[data-act=roll], [data-act=fork], [data-act=undo]'; }
     const list = root ? [...root.querySelectorAll(sel)].filter(b => seen(b) && !SKIP.includes(b.dataset.act)).slice(0, 24) : [];

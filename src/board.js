@@ -1,3 +1,4 @@
+import { nye } from './midnight.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -30,7 +31,7 @@ export function createBoard(canvas) {
   let city = null, groups = [], heads = {}, activeId = null, view = null, fork = null, mode = null, teamsNow = [], faces = [], simple = false;
   const free = g => g.traverse(o => { o.geometry?.dispose(); [o.material].flat().forEach(m => { m?.map?.dispose(); m?.emissiveMap?.dispose(); m?.alphaMap?.dispose(); m?.dispose(); }); });
   function setBoard(b) {
-    const src = JSON.stringify(b); if (city?.src === src) return;
+    const src = nye.on + JSON.stringify(b); if (city?.src === src) return;
     if (city) { scene.remove(city.group); free(city.group); }
     city = buildCity(b); city.life.visible = !simple; city.src = src; city.len = b.len; scene.add(city.group); fit();
   }

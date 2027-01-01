@@ -1,12 +1,12 @@
 #!/usr/bin/perl
-# Phone remote for Midnight Olympics. Uses only what macOS ships with. Run on the Mac:  perl phone-remote.pl
+# Phone remote for Midnight Olympics. Needs only Perl, which macOS and most Linux systems already have. Run on the game computer:  perl phone-remote.pl
 # The game (127.0.0.1 only) posts what is on screen; the phone, holding the code, shows it and sends taps back.
 use strict; use warnings; use IO::Socket::INET; use IO::Select; use Time::HiRes 'time';
 $| = 1; $SIG{PIPE} = 'IGNORE';
 my $port = 8765; my $key = $ENV{REMOTE_KEY} || join '', map { (2 .. 9)[rand 8] } 1 .. 5;
 my $srv = IO::Socket::INET->new(LocalAddr => '0.0.0.0', LocalPort => $port, Listen => 20, ReuseAddr => ($^O eq 'darwin' ? 1 : 0)) or die "Could not start: $!. Is the remote already running in another window?\n";
-my $u = IO::Socket::INET->new(Proto => 'udp', PeerAddr => '192.0.2.1', PeerPort => 9); my $ip = $u ? $u->sockhost : 'YOUR-MAC-IP'; # sends nothing, only asks which address we use
-system("caffeinate -di -w $$ &") if $^O eq 'darwin'; # keeps the Mac and TV awake while this runs
+my $u = IO::Socket::INET->new(Proto => 'udp', PeerAddr => '192.0.2.1', PeerPort => 9); my $ip = $u ? $u->sockhost : 'THIS-COMPUTER-IP'; # sends nothing, only asks which address we use
+system("caffeinate -di -w $$ &") if $^O eq 'darwin'; # keeps a Mac and the TV awake while this runs
 print "\n  Phone remote is running. Keep this window open.\n\n  On your phone (same Wi-Fi), open:\n\n      http://$ip:$port/$key\n\n  In the game, turn on Phone remote in the Host menu or on the setup screen.\n  To stop, press Ctrl+C.\n\n";
 my $page = do { local $/; <DATA> }; my ($state, $pushed, @taps) = ('null', 0); my $sel = IO::Select->new($srv); my %c;
 sub drop { my $s = shift; $sel->remove($s); delete $c{fileno $s}; close $s }
@@ -28,7 +28,7 @@ while (1) {
     elsif ($p eq "/$key/s") { reply($s, '200 OK', 'application/json', time - $pushed < 5 ? $state : 'null') }
     elsif ($p eq "/$key/t" && $m eq 'POST') { push @taps, [$body, time] if $body =~ /\A\d{1,16}-\w{1,8}\z/ && @taps < 20; reply($s, '200 OK', 'text/plain', 'ok') }
     elsif ($p eq "/$key/p" && $m eq 'POST') { my $ok = length $body <= 300_000 && $body =~ m{\A[A-Za-z0-9+/=]+\z} && @taps < 20; push @taps, ["p:$body", time] if $ok; reply($s, $ok ? '200 OK' : '400 No', 'text/plain', 'ok') } # a new player or photo, base64 so it is always safe to pass on
-    else { reply($s, '404 Not found', 'text/plain', 'Wrong address. Check the code in the Terminal window on the Mac.') }
+    else { reply($s, '404 Not found', 'text/plain', 'Wrong address. Check the code in the window where the remote is running.') }
   }
   for (values %c) { drop($_->{s}) if time - $_->{t} > 10 } # browsers open spare connections and leave them
 }
@@ -69,5 +69,5 @@ const people=g=>{ppl=g.p??ppl;$('l').replaceChildren(...[...(g.p??[])].reverse()
 const show=g=>{people(g);$('s').textContent=g.s;document.body.style.setProperty('--k',g.k??'#ffd76a');$('i').textContent=g.ic??'🏅';if($('h').textContent!==g.h){$('c').classList.remove('new');void $('c').offsetWidth;$('c').classList.add('new')}$('h').textContent=g.h;$('d').textContent=g.d;
 $('t').replaceChildren(...(g.teams??[]).map(t=>{const e=document.createElement('div'),b=document.createElement('b');b.textContent=t.m;e.append(b,t.n);e.style.setProperty('--c',t.c);if(t.on)e.className='on';return e}));
 const big=g.b.filter(o=>!o.x),n=big.filter(o=>!o.m).length;$('b').className=n>1&&n%2===0&&big.every(o=>o.t.length<20&&!o.s)||n>4?'g':'';$('b').replaceChildren(...big.map(o=>mk(o,g.r)));$('x').replaceChildren(...g.b.filter(o=>o.x).map(o=>mk(o,g.r)));if(g.p){const add=(w,t,m,f)=>{const e=mk({t,m,x:!m},0);e.onclick=f;$(w).prepend(e)};add('x','Players and photos',false,()=>{say('');pp(true)});if(g.setup)add('b','Add a guest',true,fresh)}else pp(false)};
-const poll=async()=>{try{const r=await fetch(base+'/s',{signal:AbortSignal.timeout(4000)});if(!r.ok)throw r.status;const t=await r.text();lost=0;if(t!==last){last=t;const g=JSON.parse(t);show(g??{s:'',h:'Waiting for the game',d:'On the Mac, open the game and turn on Phone remote.',b:[],r:0})}}catch(e){if(++lost>2){last='';show({s:'',ic:'📡',h:'Lost the Mac',d:e===404?'The remote was restarted. Open the new address from the Terminal window.':'Check that the Terminal window is still open and you are on the same Wi-Fi.',b:[],r:0})}}setTimeout(poll,document.hidden?2000:300)};poll();
+const poll=async()=>{try{const r=await fetch(base+'/s',{signal:AbortSignal.timeout(4000)});if(!r.ok)throw r.status;const t=await r.text();lost=0;if(t!==last){last=t;const g=JSON.parse(t);show(g??{s:'',h:'Waiting for the game',d:'On the computer, open the game and turn on Phone remote.',b:[],r:0})}}catch(e){if(++lost>2){last='';show({s:'',ic:'📡',h:'Lost the computer',d:e===404?'The remote was restarted. Open the new address from the window where it is running.':'Check that the remote is still running and you are on the same Wi-Fi.',b:[],r:0})}}setTimeout(poll,document.hidden?2000:300)};poll();
 </script></body></html>

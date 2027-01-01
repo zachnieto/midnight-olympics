@@ -1,4 +1,5 @@
 // The bar-crawl street: geometry, buildings, props and the city around it. board.js handles camera, pieces and dice.
+import { nye } from './midnight.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -135,7 +136,7 @@ export function buildCity(b) {
   const e = mainAt(L, b.len), F = new THREE.Group(); F.position.set(e.x, e.y, e.z - 5.4); G.add(F);
   add(towerGeo(6, 9, 4), mat('#5a3fb0', { emissive: '#fff', emissiveMap: winTex, emissiveIntensity: .8 }), 0, 3, 0, F); add(bx(6.4, .4, 4.4), neon('#ffd98a', .8), 0, 7.6, 0, F); add(bx(3, 2.6, .3), glow('#ffeec0'), 0, 1.3, 2, F);
   add(new THREE.PlaneGeometry(6.4, 2.3), glow('#fff', { map: textSign('ROOFTOP', '#ffd98a', 512, 180) }), 0, 5.7, 2.2, F);
-  const d = new Date(), yr = d.getFullYear() + (d.getMonth() > 5 ? 1 : 0); add(bx(5.8, 2.3, .3), mat('#150b28'), 0, 9.8, .3, F); add(new THREE.PlaneGeometry(5.6, 2.1), glow('#fff', { map: textSign(String(yr), '#fff0c2', 512, 190) }), 0, 9.8, .48, F);
+  const d = new Date(), yr = d.getFullYear() + (d.getMonth() > 5 ? 1 : 0); add(bx(5.8, 2.3, .3), mat('#150b28'), 0, 9.8, .3, F); add(new THREE.PlaneGeometry(5.6, 2.1), glow('#fff', { map: textSign(nye.on ? String(yr) : 'PARTY', '#fff0c2', 512, 190) }), 0, 9.8, .48, F);
   add(cy(.1, .1, 5), mat('#eee'), 0, 12, 0, F); const ball = add(new THREE.IcosahedronGeometry(1.2, 2), mat('#fff', { metalness: .9, roughness: .15, flatShading: true, emissive: '#ffb84d', emissiveIntensity: .55 }), 0, 13.4, 0, F); tick.push(T => { ball.rotation.y = T; ball.position.y = 13.2 + Math.sin(T * .8) * .5; });
 
   // ---- street dressing
@@ -178,7 +179,7 @@ export function buildCity(b) {
   };
   const walk = Array.from({ length: L.rows * 11 }, (_, i) => ({ r: i % L.rows, v: rnd(.5, 1.1) * (i % 2 ? 1 : -1), o: rnd(0, 99), z: rnd(2.62, 2.85), s: rnd(.8, 1) }));
   party(walk.length, (T, i, p) => { const w = walk[i], W = L.width + 3, x = (((w.o + T * w.v) % W) + W) % W; p.set(x - W / 2, w.r * RISE - .05 + Math.abs(Math.sin(T * 7 * Math.abs(w.v) + i)) * .07, z0 - w.r * GAP + w.z); return w.s * Math.min(1, x, W - x); });
-  const seats = Array.from({ length: 44 }, (_, i) => V(e.x + rnd(-2.95, 2.95), e.y + 7.75, e.z - 5.4 + 2.05 - (i % 4) * .33)), here = () => { const n = new Date(); return n.getMonth() || n.getDate() > 1 ? Math.max(5, Math.round(44 * (1 - (new Date(n.getFullYear() + 1, 0, 1) - n) / 216e5))) : 44; }; // from 6pm to a full roof at midnight
+  const seats = Array.from({ length: 44 }, (_, i) => V(e.x + rnd(-2.95, 2.95), e.y + 7.75, e.z - 5.4 + 2.05 - (i % 4) * .33)), here = () => { if (!nye.on) return 44; const n = new Date(); return n.getMonth() || n.getDate() > 1 ? Math.max(5, Math.round(44 * (1 - (new Date(n.getFullYear() + 1, 0, 1) - n) / 216e5))) : 44; }; // from 6pm to a full roof at midnight
   let there = here(), asked = 0; party(44, (T, i, p) => { if (!i && T - asked > 5) { asked = T; there = here(); } p.copy(seats[i]); p.y += Math.abs(Math.sin(T * 5 + i * 1.7)) * .22; return i < there ? 1.15 : 0; });
   // steam from the street grates
   { const N = 16, src = [.12, .4, .66, .9].map(k => lamps[Math.floor(k * lamps.length)]).filter(Boolean), g = new THREE.BufferGeometry(), P = new THREE.BufferAttribute(new Float32Array(src.length * N * 3), 3), K = new THREE.BufferAttribute(new Float32Array(src.length * N * 3), 3); g.setAttribute('position', P); g.setAttribute('color', K);

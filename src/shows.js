@@ -2,6 +2,7 @@
 import { hush } from './voice.js';
 import { shuffle } from './logic.js';
 import { PRICES, YEAR } from './facts.js';
+import { nye } from './midnight.js';
 // Survey says: six answers each, most popular first. Written for this party, not a real poll. "Answer~words that count for it"
 const Q = (q, l) => ({ q, a: l.split('|').map(x => { const [t, w = ''] = x.split('~'); return { t, w: [t, ...w.split(',')].filter(Boolean) }; }) });
 export const POINTS = [34, 24, 16, 11, 9, 6];
@@ -64,7 +65,7 @@ export const shows = S => {
   const winner = (pts, small) => { const m = Math.max(...ok.map(i => pts[i])), w = ok.filter(i => pts[i] === m); w.length === 1 ? S.over(S.teams[w[0]].name + ' wins', small) : S.over('It is a tie', `${w.map(i => S.teams[i].name).join(' and ')}: settle it with rock paper scissors.`); };
   return {
     survey() {
-      const q = S.deal('survey', SURVEYS.map(s => s.q), 1)[0], sv = SURVEYS.find(s => s.q === q), got = new Set(); S.seen.survey.add(q); let miss = 0, steal = null, note = '';
+      const q = S.deal('survey', SURVEYS.map(s => s.q).filter(q => nye.on || !/New Year|resolution/.test(q)), 1)[0], sv = SURVEYS.find(s => s.q === q), got = new Set(); S.seen.survey.add(q); let miss = 0, steal = null, note = '';
       const board = all => `<div class="svq">${q}</div><div class="svb">${sv.a.map((a, i) => `<div class="${got.has(i) ? 'on' : all ? 'late' : ''}">${got.has(i) || all ? `<span>${a.t}</span><b>${POINTS[i]}</b>` : `<i>${i + 1}</i>`}</div>`).join('')}</div>`;
       const done = w => { S.tone(980, 0, .3, 'square', .12); S.say(`${S.teams[w].name} team wins.`); S.ui(board(true) + `<p class="cue">${nm(w)} wins</p>`, S.b('yes', 'Continue', 'Space'), '<span>Survey says</span><span></span>'); S.key(k => k === 'yes' && S.end(0)); };
       const view = () => { const t = steal ? steal[0] : S.turn; S.ui(board() + `<form class="svf"><input id="sva" autocomplete="off" spellcheck="false" maxlength="50" aria-label="Their answer" placeholder="Type what ${S.esc(S.teams[t].name)} says"></form><p class="cue">${note || '&nbsp;'}</p>`, S.b('yes', 'Survey says...', 'Enter'), `<span>${steal ? 'Steal: ' : ''}${nm(t)}</span><span>${steal ? 'One guess' : '❌'.repeat(miss) || `${got.size} of 4`}</span>`); S.el.querySelector('#sva').focus(); };

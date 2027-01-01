@@ -81,7 +81,7 @@ export const DEFAULTS = [
   c('d16', 'dare', 'Two truths, one felony', 'Tell two truths and a lie. All three have to be bad. If the room spots the lie, sip twice.', 2),
 
 
-  ...['get kicked out of a wedding', 'fake their own death to avoid a breakup', 'join a cult, then end up running it', 'have a secret OnlyFans', 'get arrested for something embarrassing', 'be the first to throw up tonight', 'marry someone they met on a cruise', 'cry before midnight', 'survive prison by being charming', 'get scammed by a fake celebrity', 'be banned from a chain restaurant', 'peak in 2027', 'accidentally start a pyramid scheme', 'get dumped by text and reply "unsubscribe"', 'fight a mascot', 'have an emotional support animal that bites', 'propose at someone else\'s wedding', 'end up on a reality show, and lose', 'survive the apocalypse on vibes alone', 'be recognized by name at the liquor store', 'fall in love with a bartender tonight', 'be asleep before 1 AM', 'ruin a gender reveal', 'move to another country over a minor inconvenience']
+  ...['get kicked out of a wedding', 'fake their own death to avoid a breakup', 'join a cult, then end up running it', 'have a secret OnlyFans', 'get arrested for something embarrassing', 'be the first to throw up tonight', 'marry someone they met on a cruise', 'cry before midnight', 'survive prison by being charming', 'get scammed by a fake celebrity', 'be banned from a chain restaurant', 'peak next year', 'accidentally start a pyramid scheme', 'get dumped by text and reply "unsubscribe"', 'fight a mascot', 'have an emotional support animal that bites', 'propose at someone else\'s wedding', 'end up on a reality show, and lose', 'survive the apocalypse on vibes alone', 'be recognized by name at the liquor store', 'fall in love with a bartender tonight', 'be asleep before 1 AM', 'ruin a gender reveal', 'move to another country over a minor inconvenience']
     .map((v, i) => c('v' + (i + 1), 'vote', 'Most likely to...', v[0].toUpperCase() + v.slice(1) + '. On three, everyone points. Most fingers sips, then gets 10 seconds to defend themselves.', i === 3 ? 3 : 2)),
 
   c('r1', 'rule', 'No first names', 'Say anyone\'s first name and you sip.', 1),
@@ -121,12 +121,12 @@ export const DEFAULTS = [
   c('t17', 'tv', 'Pokémon, pasta or prescription', 'Every team plays. One player per team points at what the word is. Most right out of 7 wins.', 1, { tv: 'ppp', goal: 0 }),
   c('t18', 'tv', 'Deep dive', 'Name something that fits the prompt. Obvious answers float. Your team needs a deep cut or lower, and gets two dives.', 1, { tv: 'dive', goal: 1 }),
   c('t19', 'tv', 'Where on Earth', 'One photo, one map, one pin. Land within 750 miles of the real spot. Needs internet.', 1, { tv: 'geo', goal: 1 }),
-  c('t20', 'tv', 'Perfect circle', 'Every team plays. One artist each draws a circle on the trackpad. The TV scores it. Roundest wins.', 1, { tv: 'circle', goal: 0 }),
-  c('t21', 'tv', 'Trackpad Picasso', 'You draw with the trackpad, your team guesses. Get 2 in 90 seconds. No letters, no talking.', 1, { tv: 'sketch', goal: 2 }),
+  c('t20', 'tv', 'Perfect circle', 'Every team plays. One artist each draws a circle with the trackpad or mouse. The TV scores it. Roundest wins.', 1, { tv: 'circle', goal: 0 }),
+  c('t21', 'tv', 'Trackpad Picasso', 'You draw with the trackpad or mouse, your team guesses. Get 2 in 90 seconds. No letters, no talking.', 1, { tv: 'sketch', goal: 2 }),
   c('t22', 'tv', 'Sort it out', 'Twelve tiles hide three groups of four. Your team has 2 minutes and three lives.', 1, { tv: 'sort', goal: 1 }),
   c('t23', 'tv', 'Survey says', 'Your team guesses the most popular answers. Find four before three strikes, or everyone else gets to steal.', 2, { tv: 'survey', goal: 0 }),
   c('t24', 'tv', 'The price is wrong', 'Every team bids on three real, ridiculous things. Closest without going over.', 1, { tv: 'price', goal: 0 }),
-  c('t25', 'tv', '2026 in review', 'Seven questions about the year you just survived. Every team holds up fingers to answer.', 1, { tv: 'year', goal: 0 }),
+  c('t25', 'tv', '2026 in review', 'Seven questions about 2026. Every team holds up fingers to answer.', 1, { tv: 'year', goal: 0 }),
   c('t26', 'tv', 'Finish the lyric', 'The music cuts out. Your team sings the next line. Get 2 of 3. The room is the judge.', 1, { tv: 'lyric', goal: 2 }),
   c('t28', 'tv', 'Assume the position', 'Grab a willing teammate. The TV names a position and you two get into it. Clothes stay on. Get 2 of 3.', 3, { ...T, tv: 'position', goal: 2 }),
   c('t27', 'tv', 'Name that tune', 'Three seconds of a song. Shout it before anyone else. The longer you need, the less it is worth.', 1, { tv: 'tune', goal: 0 }),

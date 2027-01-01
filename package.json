@@ -1,1 +1,1 @@
-{"name":"midnight-olympics","private":true,"type":"module","scripts":{"build":"node build.mjs","test":"node test.mjs"},"devDependencies":{"esbuild":"^0.28.2","three":"^0.188.0"}}
+{"name":"midnight-olympics","private":true,"description":"A board game for the TV: teams race, take dares and bet medals","license":"MIT","type":"module","scripts":{"build":"node build.mjs","test":"node test.mjs"},"devDependencies":{"esbuild":"^0.28.2","three":"^0.188.0"}}
