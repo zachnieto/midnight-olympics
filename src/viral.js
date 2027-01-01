@@ -58,7 +58,7 @@ export const INFO3 = {
   dive: { how: 'Name something that fits. The rarer your answer, the deeper you sink. You need a deep cut or lower. Two dives, 25 seconds each.' },
   geo: { how: 'A real place somewhere on Earth. Study the photo, then drop a pin on the map. Land within 750 miles.', now: true },
   circle: { how: 'One artist per team. Draw a perfect circle around the dot, in one go. Roundest wins.', now: true },
-  sketch: { how: 'Your artist draws with the trackpad. Everyone else guesses. Look away when the screen turns red. Get 2 in 90 seconds.' },
+  sketch: { how: 'Your artist draws with the trackpad or mouse. Everyone else guesses. Look away when the screen turns red. Get 2 in 90 seconds.' },
   sort: { how: 'Twelve tiles, three hidden groups of four. Three mistakes and you are out. You have 2 minutes.' },
 };
 

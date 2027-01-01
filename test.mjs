@@ -4,6 +4,8 @@ import { DEFAULTS as D } from './src/challenges.js';
 import { DIVES, SORTS, PLACES, sound, miles, roundness } from './src/viral.js';
 import { SURVEYS, POINTS, TUNES, match, closest } from './src/shows.js';
 import { PRICES, YEAR } from './src/facts.js';
+import { newCans, rollCan, nextCan, odds, FACES } from './src/roulette.js';
+import { drawOrder } from './src/draft.js';
 import { clean, line, LINES } from './src/voice.js';
 import { PPP } from './src/games.js';
 import { handTotal, HORSES, pickHorse } from './src/tv.js';
@@ -17,6 +19,8 @@ for (let len = 14; len <= L.MAXLEN; len++) for (let i = 0; i < 20; i++) { // eve
   let r = L.walk(b, t, 4); assert.deepEqual([t.pos, r.left], [f, 3]); r = L.walk(b, t, 3, 'alley'); assert.deepEqual([t.pos, t.alley, r.left], [f + 6, false, 0]);
   const m = { pos: f, alley: false }; L.walk(b, m, 3, 'main'); assert.deepEqual(m, { pos: f + 3, alley: false }); }
 assert.equal(new Set(D.map(c => c.id)).size, D.length);
+{ const ps = mk(13).map((p, i) => ({ ...p, team: i % 4 })), o = drawOrder(ps, 4); assert.equal(new Set(o).size, 13); assert.equal(new Set(o.slice(0, 4).map(p => p.team)).size, 4); } // the draw names everyone once, one per team each round
+{ const p = (id, did, missed, picked) => ({ id, did, missed, picked }); assert.deepEqual(L.awards({ players: [p('a', 3, 5, 9), p('b', 1, 2, 4), p('c', 0, 0, 1)] }).map(x => x.id + x.text), ['a3 challenges done', 'b2 failures', 'cCalled up 1 time']); assert.deepEqual(L.awards({ players: [{ id: 'x' }] }), []); }
 for (let i = 0; i < 500; i++) { // bans hold, sizes balanced
   const ps = mk(12 + i % 6), bans = [0, 2, 4, 6].map(j => ({ a: 'p' + j, b: 'p' + (j + 1) })).concat({ a: 'p0', b: 'p2' }), k = 2 + i % 5;
   const m = L.makeTeams(ps, bans, k); assert(m);
@@ -50,6 +54,7 @@ for (let g = 0; g < N; g++) { // whole random games terminate and respect limits
 assert.equal(seen.size, 13);
 { const s = L.newState(); s.players = mk(4); s.players.forEach((p, i) => { p.team = i; }); L.startGame(s); const play = ok => { s.card = { kind: 'vault', cid: 'j1', actors: [] }; L.resolve(s, D, { ok }); }; // jackpot grows, caps, pays once, resets
   assert.equal(s.pot, 1); for (let i = 0; i < 5; i++) { s.card = { kind: 'all', cid: 'a15', actors: [] }; L.resolve(s, D, {}); } assert.equal(s.pot, L.MAXPOT);
+  { const pay = cid => { s.card = { kind: 'dare', cid, actors: [] }; const t = s.turn, m = s.teams[t].medals; s.news = null; L.resolve(s, D, { ok: 1 }); return s.teams[t].medals - m; }; assert.deepEqual([pay('d32'), pay('d30')], [2, 1]); }
   play(false); assert.equal(s.pot, 3); const t = s.turn, m = s.teams[t].medals; play(true); assert.equal(s.teams[t].medals, m + 3); assert.equal(s.pot, 1); }
 // deep dive: no answer sits in two tiers, and loose typing still lands
 DIVES.forEach(d => [...d.tiers, ...d.more].forEach((l, i) => l.forEach(ns => ns.forEach(n => assert.equal(sound(d, n)?.tier, i % 5, d.q + ': ' + n)))));
@@ -70,3 +75,5 @@ assert.equal(clean('🍸 Happy  hour'), 'Happy hour'); Object.keys(LINES).forEac
 assert.equal(handTotal([{ r: 'A' }, { r: 'K' }]), 21); assert.equal(handTotal([{ r: 'A' }, { r: 'A' }, { r: '9' }]), 21); assert.equal(handTotal([{ r: 'K' }, { r: 'Q' }, { r: '5' }]), 25);
 const w = HORSES.map(() => 0); for (let i = 0; i < 40000; i++) w[pickHorse()]++; HORSES.forEach((h, i) => assert(Math.abs(w[i] / 40000 - h.p) < .012));
 console.log('ok, average rounds per game:', (rounds / N).toFixed(1));
+{ // Tall Boy Roulette: locked people never roll again, and every game ends with one person loose
+  let tot = 0; for (let g = 0; g < 2000; g++) { const n = 2 + g % 15, q = newCans(Array.from({ length: n }, (_, i) => 'p' + i)); let t = 0; while (!q.over) { assert(!q.locked.includes(q.ids[q.turn])); q.act = rollCan(q); assert(FACES[q.act] && odds(q)[q.act] > 0); nextCan(q); assert(++t < 600); } assert.equal(new Set(q.locked).size, n - 1); if (n === 10) tot += t; } console.log('roulette, 10 people: about', Math.round(tot / 133), 'rolls'); }

@@ -1,6 +1,7 @@
 // cat: event | all | solo | dare | vote | vault | rule | chaos | final
 // n = players per team, t = timer seconds, touch = skips people marked "no touching",
 // booze = skips people marked "not drinking", need = supplies, fx = automatic board effect,
+// pay = medals for a dare (default 1), truth = a question to answer,
 // stick = stays on screen as a rule until the team's next turn
 const c = (id, cat, title, text, spice = 1, o = {}) => ({ id, cat, title, text, spice, n: 1, t: 0, touch: false, booze: false, need: [], on: true, ...o });
 export const CATS = {
@@ -19,18 +20,20 @@ export const CATS = {
   all: { name: 'All-team event', icon: '🏟️', color: '#ffe08a' },
   final: { name: 'Final event', icon: '🎆', color: '#ffe08a' },
 };
+// Openings of card texts that were since rewritten. A saved on/off choice for one of these keeps the choice and takes the new text.
+export const REWRITTEN = ['Bounce a ball into your own cup before your rival does. Best of 3. The loser', 'Eye contact, no smiling.', 'Take a tortilla slap from the person here you have wronged', 'Memorize the screen for 10 seconds'];
 export const SUPPLIES = ['cups', 'balls', 'cards', 'table', 'tortillas', 'blindfold', 'tape', 'marker'];
 const T = { touch: true };
 export const DEFAULTS = [
   c('e1', 'event', 'Tortilla slap', 'Mouths full of water. Take turns slapping each other with a tortilla. First to spit loses.', 3, { ...T, need: ['tortillas'] }),
-  c('e2', 'event', 'Slap cup duel', 'Bounce a ball into your own cup before your rival does. Best of 3. The loser gets a tortilla slap, if anyone brought tortillas.', 2, { ...T, need: ['cups', 'balls', 'table'] }),
+  c('e2', 'event', 'Bounce duel', 'Bounce a ball into your own cup before your rival does. Best of 3.', 1, { need: ['cups', 'balls', 'table'] }),
   c('e3', 'event', 'Pong shootout', 'Two shooters a side, alternating shots. First to sink 3 cups.', 1, { n: 2, need: ['cups', 'balls', 'table'] }),
   c('e4', 'event', 'Human pong', 'One teammate holds a cup on their head or in their waistband, the other shoots. First to sink 3.', 2, { n: 2, need: ['cups', 'balls'] }),
   c('e5', 'event', 'Red hands', 'The classic hand-slap game. Miss and you switch roles. First to 5 hits.', 2, T),
   c('e6', 'event', 'Blow ball', 'Hands behind your backs. Blow the ball off your rival\'s end of the table. First to 3.', 1, { n: 2, need: ['balls', 'table'] }),
   c('e7', 'event', 'Suck and blow', 'Pass a card down your line using only your mouths. No drops. Fastest team wins. You choose your own order.', 3, { n: 3, ...T, need: ['cards'] }),
   c('e8', 'event', 'Leg wrestling', 'Lie side by side, heads at opposite ends, hook legs and flip them. Best of 3.', 2, T),
-  c('e9', 'event', 'Stare down', 'Eye contact, no smiling. Teammates can say anything to break the rival. First to laugh loses.', 1, { t: 90 }),
+  c('e9', 'event', 'Stare down', 'Eye contact, no blinking. Teammates can say anything to break the rival, but no touching and no blowing. First to blink loses.', 1, { t: 90 }),
   c('e10', 'event', 'Cheek shake', 'Tape a cup of ping pong balls to your backside. First to shake them all out wins.', 2, { t: 60, need: ['cups', 'balls', 'tape'] }),
   c('e11', 'event', 'Bounce-off', 'Bounce balls off the table into a single cup. Most makes in 60 seconds.', 1, { t: 60, need: ['cups', 'balls', 'table'] }),
   c('e12', 'event', 'Roast battle', 'Three roasts each, alternating. The other teams pick the winner by noise.', 3),
@@ -62,7 +65,7 @@ export const DEFAULTS = [
 
   c('d1', 'dare', 'Body shot', 'Take a body shot off your partner or a willing volunteer.', 3, { ...T, booze: true }),
   c('d2', 'dare', 'Body shot, worst location', 'The room picks: elbow, foot or armpit. The volunteer has to be willing too.', 3, { ...T, booze: true }),
-  c('d3', 'dare', 'Long overdue', 'Take a tortilla slap from the person here you have wronged the most. Explain why first.', 3, { ...T, need: ['tortillas'] }),
+  c('d3', 'dare', 'Long overdue', 'The group picks who slaps you with a tortilla. No appeals.', 3, { ...T, need: ['tortillas'] }),
   c('d4', 'dare', 'The gauntlet', 'One spank from each member of a rival team.', 3, T),
   c('d5', 'dare', 'Chair dance', 'Give an empty chair a 30-second lap dance. Commit.', 3, { t: 30 }),
   c('d6', 'dare', 'Firing squad', 'Get roasted by every other team, one line each. You may only say "thank you".', 2),
@@ -78,7 +81,7 @@ export const DEFAULTS = [
   c('d16', 'dare', 'Two truths, one felony', 'Tell two truths and a lie. All three have to be bad. If the room spots the lie, sip twice.', 2),
 
 
-  ...['get kicked out of a wedding', 'fake their own death to avoid a breakup', 'join a cult, then end up running it', 'have a secret OnlyFans', 'get arrested for something embarrassing', 'be the first to throw up tonight', 'marry someone they met on a cruise', 'cry before midnight', 'survive prison by being charming', 'get scammed by a fake celebrity', 'be banned from a chain restaurant', 'peak in 2027', 'accidentally start a pyramid scheme', 'get dumped by text and reply "unsubscribe"', 'fight a mascot', 'have an emotional support animal that bites', 'propose at someone else\'s wedding', 'end up on a reality show, and lose', 'survive the apocalypse on vibes alone', 'be recognized by name at the liquor store', 'fall in love with a bartender tonight', 'be asleep before 1 AM', 'ruin a gender reveal', 'move to another country over a minor inconvenience']
+  ...['get kicked out of a wedding', 'fake their own death to avoid a breakup', 'join a cult, then end up running it', 'have a secret OnlyFans', 'get arrested for something embarrassing', 'be the first to throw up tonight', 'marry someone they met on a cruise', 'cry before midnight', 'survive prison by being charming', 'get scammed by a fake celebrity', 'be banned from a chain restaurant', 'peak next year', 'accidentally start a pyramid scheme', 'get dumped by text and reply "unsubscribe"', 'fight a mascot', 'have an emotional support animal that bites', 'propose at someone else\'s wedding', 'end up on a reality show, and lose', 'survive the apocalypse on vibes alone', 'be recognized by name at the liquor store', 'fall in love with a bartender tonight', 'be asleep before 1 AM', 'ruin a gender reveal', 'move to another country over a minor inconvenience']
     .map((v, i) => c('v' + (i + 1), 'vote', 'Most likely to...', v[0].toUpperCase() + v.slice(1) + '. On three, everyone points. Most fingers sips, then gets 10 seconds to defend themselves.', i === 3 ? 3 : 2)),
 
   c('r1', 'rule', 'No first names', 'Say anyone\'s first name and you sip.', 1),
@@ -118,13 +121,14 @@ export const DEFAULTS = [
   c('t17', 'tv', 'Pokémon, pasta or prescription', 'Every team plays. One player per team points at what the word is. Most right out of 7 wins.', 1, { tv: 'ppp', goal: 0 }),
   c('t18', 'tv', 'Deep dive', 'Name something that fits the prompt. Obvious answers float. Your team needs a deep cut or lower, and gets two dives.', 1, { tv: 'dive', goal: 1 }),
   c('t19', 'tv', 'Where on Earth', 'One photo, one map, one pin. Land within 750 miles of the real spot. Needs internet.', 1, { tv: 'geo', goal: 1 }),
-  c('t20', 'tv', 'Perfect circle', 'Every team plays. One artist each draws a circle on the trackpad. The TV scores it. Roundest wins.', 1, { tv: 'circle', goal: 0 }),
-  c('t21', 'tv', 'Trackpad Picasso', 'You draw with the trackpad, your team guesses. Get 2 in 90 seconds. No letters, no talking.', 1, { tv: 'sketch', goal: 2 }),
+  c('t20', 'tv', 'Perfect circle', 'Every team plays. One artist each draws a circle with the trackpad or mouse. The TV scores it. Roundest wins.', 1, { tv: 'circle', goal: 0 }),
+  c('t21', 'tv', 'Trackpad Picasso', 'You draw with the trackpad or mouse, your team guesses. Get 2 in 90 seconds. No letters, no talking.', 1, { tv: 'sketch', goal: 2 }),
   c('t22', 'tv', 'Sort it out', 'Twelve tiles hide three groups of four. Your team has 2 minutes and three lives.', 1, { tv: 'sort', goal: 1 }),
   c('t23', 'tv', 'Survey says', 'Your team guesses the most popular answers. Find four before three strikes, or everyone else gets to steal.', 2, { tv: 'survey', goal: 0 }),
   c('t24', 'tv', 'The price is wrong', 'Every team bids on three real, ridiculous things. Closest without going over.', 1, { tv: 'price', goal: 0 }),
-  c('t25', 'tv', '2026 in review', 'Seven questions about the year you just survived. Every team holds up fingers to answer.', 1, { tv: 'year', goal: 0 }),
+  c('t25', 'tv', '2026 in review', 'Seven questions about 2026. Every team holds up fingers to answer.', 1, { tv: 'year', goal: 0 }),
   c('t26', 'tv', 'Finish the lyric', 'The music cuts out. Your team sings the next line. Get 2 of 3. The room is the judge.', 1, { tv: 'lyric', goal: 2 }),
+  c('t28', 'tv', 'Assume the position', 'Grab a willing teammate. The TV names a position and you two get into it. Clothes stay on. Get 2 of 3.', 3, { ...T, tv: 'position', goal: 2 }),
   c('t27', 'tv', 'Name that tune', 'Three seconds of a song. Shout it before anyone else. The longer you need, the less it is worth.', 1, { tv: 'tune', goal: 0 }),
   c('k8', 'casino', 'Champagne pop', 'The bottle will blow. Raise a hand to lock in. Last team to lock before it pops wins a medal. Anyone still in sips.', 1, { tv: 'pop' }),
   c('j1', 'vault', 'Crack the vault', 'One pong shot, one shooter. Sink it and take everything inside. Miss and your team sips.', 1, { need: ['cups', 'balls'] }),
@@ -139,7 +143,7 @@ export const DEFAULTS = [
   c('k7', 'casino', 'Follow the ball', 'Three cups, one ball, a medal on the line. It gets fast.', 1, { tv: 'cups' }),
   c('a11', 'all', 'Red light, green light', 'One runner per team. The TV calls it. Move on red and you go back to the wall.', 1, { tv: 'light', goal: 0 }),
   c('a12', 'all', 'Hot potato', 'Pass a cup, name something in the category. Holding it when the TV explodes knocks your team out. Last team in wins.', 2, { tv: 'potato', goal: 0, need: ['cups'] }),
-  c('a13', 'all', 'Photographic memory', 'Memorize the screen for 10 seconds, then teams take turns naming one thing. Miss and you are out.', 1, { tv: 'memory', goal: 0 }),
+  c('a13', 'all', 'What is missing?', 'Memorize the screen. One thing disappears. First team to shout what it was gets the point. Five rounds.', 1, { tv: 'memory', goal: 0 }),
 
   c('k1', 'casino', 'Day at the races', 'Every team picks a horse. Back the winner for a medal, or more for a long shot. Everyone else sips.', 1, { tv: 'race' }),
   c('k2', 'casino', 'Blackjack', 'Your team plays one hand against the house. Bet up to 2 medals. If you are broke, the house stakes you.', 1, { tv: 'blackjack' }),
@@ -202,6 +206,19 @@ export const DEFAULTS = [
   c('d27', 'dare', 'Dirty talk, clean words', 'Seduce a lamp using only things you would find at Home Depot.', 3, { t: 30 }),
   c('d28', 'dare', 'The worst toast', 'Raise a glass and toast your own worst decision of the year. Everyone drinks to it.', 2),
   c('d29', 'dare', 'Handcuffed to regret', 'Hold hands with a rival of their team\'s choosing until your next turn. Bathroom breaks are negotiable.', 2, { ...T, stick: true }),
+  // truth or drink
+  c('q1t', 'dare', 'Truth: location, location', 'Where is the riskiest place you have had sex?', 3, { truth: true }),
+  c('q2t', 'dare', 'Truth: walked in on', 'Have you ever been caught masturbating? If yes, by who?', 3, { truth: true }),
+  c('q3t', 'dare', 'Truth: blooper reel', 'What is the most embarrassing thing that has happened to you during sex?', 3, { truth: true }),
+  c('q4t', 'dare', 'Truth: higher or lower', 'Your body count. The room guesses first. You say higher or lower until they get it.', 3, { truth: true, pay: 2 }),
+  c('q5t', 'dare', 'Truth: signature move', 'What is your favorite sex position? Defend your answer.', 3, { truth: true }),
+  c('q6t', 'dare', 'Truth: double booked', 'Have you ever gotten with more than one person in a day? If yes, how was the scheduling?', 3, { truth: true }),
+  c('q7t', 'dare', 'Truth: film buff', 'Name three famous porn stars in 10 seconds.', 3, { truth: true, t: 10 }),
+  c('q8t', 'dare', 'Truth: human resources', 'Have you ever slept with a coworker? If yes, what happened at work the next day?', 3, { truth: true }),
+  c('q9t', 'dare', 'Truth: plus one', 'Would you ever have a threesome? Have you?', 3, { truth: true, pay: 2 }),
+  c('d30', 'dare', 'Coat check', 'Remove one item of clothing. The team to your left picks which. Shoes and socks do not count.', 3),
+  c('d31', 'dare', 'Foot rub', 'Give the first willing person to your left a one-minute foot massage.', 3, { ...T, t: 60 }),
+  c('d32', 'dare', 'Topless bar', 'Play with your top off until your next turn. No photos.', 3, { stick: true, pay: 2 }),
   c('g7', 'group', 'Buffalo', 'Everyone drinks with their weaker hand for the next minute. Anyone caught finishes their drink.', 1, { t: 60 }),
   c('g8', 'group', 'Ten fingers, one liar', 'Everyone says one thing they did this year. Lying is allowed. The room calls out one liar. Caught lying, they drink 2. Telling the truth, everyone else drinks.', 2),
   c('g9', 'group', 'Straight face', 'Go around the room whispering something awful to the person on your left. Laugh and you drink.', 2),

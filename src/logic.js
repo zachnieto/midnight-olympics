@@ -84,7 +84,7 @@ export function startGame(s) {
   s.board = makeBoard(s.len, s.off);
   s.teams = Array.from({ length: s.teamCount }, (_, i) => ({ name: NAMES[i], color: COLORS[i], pos: 0, alley: false, medals: 0 }));
   Object.assign(s, { phase: 'play', turn: 0, round: 1, card: null, pending: null, rules: [], used: [], final: null, news: null, newsSeen: true, aired: [], pot: 1 });
-  s.players.forEach(p => { p.picked = 0; p.skipped = false; });
+  s.players.forEach(p => { p.picked = p.did = p.missed = 0; p.skipped = false; });
 }
 
 const fits = (c, p) => !(c.touch && p.noTouch) && !(c.booze && p.noDrink);
@@ -159,6 +159,7 @@ export function resolve(s, all, r) {
   const c = all.find(x => x.id === s.card.cid), me = s.teams[s.turn], k = s.card.kind;
   const who = s.players.find(p => p.id === s.card.actors[0]);
   let msg = '';
+  if (!r.void && (k === 'solo' || k === 'dare') && (r.ok || !r.free)) s.players.forEach(p => { if (s.card.actors.includes(p.id)) { const f = r.ok ? 'did' : 'missed'; p[f] = (p[f] ?? 0) + 1; } });
   if (r.void || !c) msg = 'No result.';
   else if (k === 'event' || k === 'all' || k === 'tv') {
     if (r.win == null) msg = 'No medal this time.';
@@ -170,7 +171,7 @@ export function resolve(s, all, r) {
   } else if (k === 'solo') {
     if (r.ok) { me.pos = Math.min(s.board.len, me.pos + 2); msg = `${me.name} moves up 2 spaces.`; } else msg = `${who?.name ?? me.name} sips.`;
   } else if (k === 'dare') {
-    if (r.ok) { const m = s.news === 'double' ? 2 : 1; me.medals += m; msg = `${me.name} earns ${m === 1 ? 'a medal' : '2 medals'}.`; }
+    if (r.ok) { const m = Math.min(3, (c.pay ?? 1) * (s.news === 'double' ? 2 : 1)); me.medals += m; msg = `${me.name} earns ${m === 1 ? 'a medal' : m + ' medals'}.`; }
     else if (r.free && who && !who.skipped) { who.skipped = true; msg = `${who.name} used their free skip.`; }
     else msg = `${who?.name ?? me.name} sips.`;
   } else if (k === 'rule') { s.rules.push({ team: s.turn, title: c.title, text: c.text }); msg = `New rule until ${me.name}'s next turn.`; }
@@ -204,6 +205,14 @@ export function advance(s, all) {
   let t = s.turn + 1;
   while (t < s.teams.length && !members(s, t).length) t++;
   if (t < s.teams.length) begin(s, t); else draw(s, all, 'all');
+}
+// End-of-night awards, one per person where possible. Nothing to brag about, no award.
+export function awards(s) {
+  const out = [], n = (x, w) => `${x} ${w}${x === 1 ? '' : 's'}`;
+  for (const [title, f, t] of [['Athlete of the night', p => p.did, x => n(x, 'challenge') + ' done'], ['Most humbled', p => p.missed, x => n(x, 'failure')], ['Center of attention', p => p.picked, x => 'Called up ' + n(x, 'time')]]) {
+    const p = s.players.filter(q => f(q) > 0 && !out.some(o => o.id === q.id)).sort((a, b) => f(b) - f(a))[0]; if (p) out.push({ title, id: p.id, text: t(f(p)) });
+  }
+  return out;
 }
 export function finish(s, win) {
   s.teams.forEach((t, i) => { t.medals = Math.max(0, t.medals + (i === win ? 1 : -1) * s.final.wagers[i]); });

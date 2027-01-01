@@ -1,3 +1,4 @@
+import { nye } from './midnight.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -5,7 +6,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { buildCity, canvasTex, cellPos, mainAt, dieTex, mat, glow, textSign } from './city.js';
+import { buildCity, canvasTex, cellPos, mainAt, dieTex, mat, glow, textSign, FONT } from './city.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), sleep = ms => new Promise(r => setTimeout(r, ms));
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -23,15 +24,16 @@ export function createBoard(canvas) {
   scene.add(new THREE.HemisphereLight('#9a8cff', '#5a1f6b', .8));
   const key = new THREE.DirectionalLight('#ffd9b8', 1.25); key.position.set(-16, 34, 26); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -36, right: 36, top: 34, bottom: -34, near: 5, far: 110 }); key.shadow.bias = -.0006; key.shadow.normalBias = .05; scene.add(key);
   const rim = new THREE.DirectionalLight('#ff4fb0', .8); rim.position.set(24, 14, -30); scene.add(rim);
+  const flash = new THREE.PointLight('#fff', 0, 16, 1.2); scene.add(flash); renderer.shadowMap.autoUpdate = false;
   const ground = new THREE.Mesh(new THREE.CircleGeometry(220, 48), mat('#1b1238', { roughness: .4, metalness: .3 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -6; scene.add(ground);
   { const N = 500, p = new Float32Array(N * 3); for (let i = 0; i < N; i++) V(0, 0, 0).randomDirection().multiplyScalar(300).toArray(p, i * 3); for (let i = 1; i < N * 3; i += 3) p[i] = Math.abs(p[i]); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: '#fff', size: 1.6, fog: false, transparent: true, opacity: .8 }))); }
 
-  let city = null, groups = [], heads = {}, activeId = null, view = null, fork = null, mode = null, teamsNow = [];
+  let city = null, groups = [], heads = {}, activeId = null, view = null, fork = null, mode = null, teamsNow = [], faces = [], simple = false;
   const free = g => g.traverse(o => { o.geometry?.dispose(); [o.material].flat().forEach(m => { m?.map?.dispose(); m?.emissiveMap?.dispose(); m?.alphaMap?.dispose(); m?.dispose(); }); });
   function setBoard(b) {
-    const src = JSON.stringify(b); if (city?.src === src) return;
+    const src = nye.on + JSON.stringify(b); if (city?.src === src) return;
     if (city) { scene.remove(city.group); free(city.group); }
-    city = buildCity(b); city.src = src; city.len = b.len; scene.add(city.group); fit();
+    city = buildCity(b); city.life.visible = !simple; city.src = src; city.len = b.len; scene.add(city.group); fit();
   }
 
   // ---- dice
@@ -57,7 +59,7 @@ export function createBoard(canvas) {
   });
   const vMat = () => mat('#fff', { vertexColors: true, roughness: .5 });
   function setTeams(teams, players, photos) {
-    groups.forEach(g => { scene.remove(g); free(g); }); heads = {}; teamsNow = teams; groups = teams.map(() => new THREE.Group());
+    groups.forEach(g => { scene.remove(g); free(g); }); heads = {}; teamsNow = teams; faces = players.map(p => ({ team: p.team, name: p.name, src: photos[p.id] })); groups = teams.map(() => new THREE.Group());
     teams.forEach((t, ti) => {
       const g = groups[ti], ms = players.filter(p => p.team === ti), per = Math.max(2, Math.ceil(ms.length / 2));
       const ring = new THREE.Mesh(new THREE.TorusGeometry(.95, .07, 8, 40), glow(t.color)); ring.rotation.x = -Math.PI / 2; ring.position.y = .1; g.add(ring);
@@ -85,9 +87,15 @@ export function createBoard(canvas) {
   async function move(ti, cells, onHop) {
     view = ti; await sleep(calm ? 0 : 500); const g = groups[ti].position;
     for (const c of cells) { const a = g.clone(), b = target(ti, c), up = 1.4 + a.distanceTo(b) * .05; await tween(calm ? 60 : 340, k => { g.lerpVectors(a, b, k); g.y += Math.sin(k * Math.PI) * up; const s = 1 + Math.sin(k * Math.PI) * .12 - (k > .92 ? .12 : 0); groups[ti].scale.set(2 - s, s, 2 - s); }); groups[ti].scale.setScalar(1); onHop?.(); pulse(c); dust(b, teamsNow[ti].color); }
-    await sleep(calm ? 100 : 650); view = null;
+    if (cells.length) react(cells.at(-1)); await sleep(calm ? 100 : 1050); view = null;
   }
   const pulse = c => { const m = city.tiles[c.pos + (c.alley ? 'a' : '')]; if (m) tween(600, k => { m.material[0].emissiveIntensity = .35 + (1 - k) * 2; m.scale.setScalar(1 + Math.sin(k * Math.PI) * .2); }); };
+  // the building behind a space lights up and does its trick
+  function react(c) {
+    const g = !calm && !c.alley && city.venues[c.pos]; if (!g) return; const color = '#' + city.tiles[c.pos].material[0].color.getHexString(), at = g.position; flash.color.set(color); flash.position.set(at.x, at.y + 3, at.z + 4);
+    burst(V(at.x, at.y + 4.5, at.z + 1), { n: 90, color: [color, '#ffd98a', '#fff'], speed: [3, 7], up: 3, life: 1.3, size: .3, g: 8 });
+    tween(1500, k => { flash.intensity = Math.sin(k * Math.PI) * 16; g.scale.y = 1 + Math.sin(k * Math.PI * 5) * (1 - k) * .1; g.userData.act?.(k); });
+  }
   const setFork = (pos, ti) => { fork = pos == null ? null : { pos, ti }; };
   async function rollDie(n) {
     die.visible = true; const q1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(...UP[n]));
@@ -116,15 +124,27 @@ export function createBoard(canvas) {
     if (!city) return; clearPodium(); mode = 'podium'; stand = new THREE.Group(); const z = city.z0 + 15; stand.position.set(0, -1.4, z); scene.add(stand);
     const floor = new THREE.Mesh(new THREE.CylinderGeometry(11, 11.4, .8, 64), mat('#6d4ad0', { roughness: .3, metalness: .3 })); floor.position.y = -.4; floor.receiveShadow = true; stand.add(floor); const rg = new THREE.Mesh(new THREE.TorusGeometry(11, .12, 8, 80), glow('#ffd98a')); rg.rotation.x = Math.PI / 2; stand.add(rg);
     const slots = [[0, 3.4, '#ffd24a'], [-3.7, 2.3, '#dfe6f2'], [3.7, 1.5, '#d98a4a'], [-7, .5, '#5b43a8'], [7, .5, '#5b43a8'], [0, .1, '#5b43a8']];
+    backdrop(rank);
     rank.forEach((ti, i) => { const [x, h, c] = slots[i], b = new THREE.Mesh(new THREE.BoxGeometry(3.4, h, 2.8), mat(c, { metalness: .5, roughness: .3 })); b.position.set(x, h / 2, i === 5 ? 3.4 : -1); b.castShadow = b.receiveShadow = true; stand.add(b); if (i < 3) { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.05), glow('#fff', { map: textSign(String(i + 1), c, 190, 132) })); p.position.set(x, h - .75, .42); stand.add(p); } groups[ti].position.set(x, h - 1.38, z + (i === 5 ? 3.4 : -.9)); });
   }
-  function clearPodium() { if (stand) { scene.remove(stand); free(stand); stand = null; } if (mode === 'podium') { mode = null; sync(teamsNow); } }
+  // the big screen behind the podium: who won, with their faces, under moving lights
+  let beams = [];
+  function backdrop(rank) {
+    const top = Math.max(...teamsNow.map(t => t.medals)), win = rank.filter(i => teamsNow[i].medals === top), who = faces.filter(p => win.includes(p.team)).slice(0, 6), col = teamsNow[win[0]].color, tx = canvasTex(1600, 800, () => {}), g = tx.image.getContext('2d');
+    const G = g.createRadialGradient(800, 300, 60, 800, 400, 950); G.addColorStop(0, '#3a1a86'); G.addColorStop(1, '#0d0628'); g.fillStyle = G; g.fillRect(0, 0, 1600, 800); g.save(); g.translate(800, 420); for (let i = 0; i < 24; i += 2) { g.fillStyle = col + '30'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 1200, i * Math.PI / 12, (i + 1) * Math.PI / 12); g.fill(); } g.restore();
+    g.fillStyle = '#ffd98a'; for (let i = 0; i <= 40; i++) [[20 + i * 39, 20], [20 + i * 39, 780], [20, 20 + i * 19], [1580, 20 + i * 19]].forEach(([x, y], j) => { if (j < 2 || !(i % 2)) { g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); } });
+    const say = win.length > 1 ? 'IT IS A TIE' : teamsNow[win[0]].name.toUpperCase() + ' WINS'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 170px ${FONT}`; g.lineWidth = 22; g.strokeStyle = '#0d0628'; g.strokeText(say, 800, 135); g.fillStyle = win.length > 1 ? '#ffd98a' : col; g.fillText(say, 800, 135);
+    who.forEach((p, i) => { const r = who.length > 4 ? 80 : 108, x = 800 + (i % 2 ? 1 : -1) * (300 + (i >> 1) * (r * 2 + 26)), y = 360, ring = teamsNow[p.team].color, put = im => { g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip(); g.fillStyle = '#ffe3c2'; g.fillRect(x - r, y - r, r * 2, r * 2); if (im) g.drawImage(im, x - r, y - r, r * 2, r * 2); else { g.fillStyle = '#231540'; g.font = `900 ${r}px ${FONT}`; g.fillText(p.name[0].toUpperCase(), x, y + 6); } g.restore(); g.lineWidth = 14; g.strokeStyle = ring; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); tx.needsUpdate = true; }; if (!p.src) return put(); const im = new Image(); im.onload = () => put(im); im.onerror = () => put(); im.src = p.src; });
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(17, 8.5), new THREE.MeshBasicMaterial({ map: tx, fog: false })); wall.position.set(0, 5.6, -4.2); const back = new THREE.Mesh(new THREE.BoxGeometry(17.5, 9, .4), mat('#120a2c')); back.position.set(0, 5.6, -4.5); stand.add(wall, back);
+    beams = ['#ff7ac8', '#ffe3a0', '#8fd0ff', '#c79bff'].map((c, i) => { const q = new THREE.ConeGeometry(1.5, 12, 20, 1, true); q.translate(0, -6, 0); const m = new THREE.Mesh(q, glow(c, { transparent: true, opacity: .1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.position.set(-6.6 + i * 4.4, 10, -1.5); stand.add(m); return m; });
+  }
+  function clearPodium() { if (stand) { scene.remove(stand); free(stand); stand = null; beams = []; } if (mode === 'podium') { mode = null; sync(teamsNow); } }
   // drone flight from the rooftop back to the start
   async function intro() { if (calm || !city) return; mode = 'intro'; const n = city.len; await tween(5200, k => { const e = k * k * (3 - 2 * k), p = mainAt(city.L, n * (1 - e)); look.copy(p).add(V(0, 1, 0)); cam.position.set(p.x * .8, p.y + 6 + Math.sin(e * Math.PI) * 5, p.z + 12); cam.lookAt(look); }); mode = null; }
 
   // ---- render
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })); composer.addPass(new RenderPass(scene, cam));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), .3, .6, 1)); composer.addPass(new OutputPass());
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .3, .6, 1); composer.addPass(bloom); composer.addPass(new OutputPass());
   const resize = () => { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); composer.setPixelRatio(ratio); composer.setSize(w, h); cam.aspect = w / h; if (w > 900) cam.setViewOffset(w, h, -w * .09, 0, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); fit(); };
   // back the camera off until the whole street fits between the scoreboard and the roll button
   const homeP = V(0, 30, 40), homeL = V(0, 0, 0), DIR = V(0, .74, 1).normalize();
@@ -135,7 +155,7 @@ export function createBoard(canvas) {
     homeP.copy(probe.position);
   }
   const look = V(0, 0, 0), wantP = V(0, 0, 0), wantL = V(0, 0, 0), idle = { t: 0 }; cam.position.set(0, 24, 44); addEventListener('resize', resize); resize();
-  let last = performance.now(), slow = 0, frames = 0, acc = 0;
+  let rain = 0, odd = 0, last = performance.now(), slow = 0, frames = 0, acc = 0;
   renderer.setAnimationLoop(now => {
     const raw = (now - last) / 1000, dt = Math.min(.05, raw), T = calm ? 0 : now / 1000; last = now;
     // drop resolution if the machine cannot keep up
@@ -143,21 +163,23 @@ export function createBoard(canvas) {
     for (const a of anims) { const k = Math.min(1, Math.max(0, (performance.now() - a.t0) / a.ms)); a.f(k); if (k >= 1) { anims.delete(a); a.res(); } }
     const F = fork && groups[fork.ti], k = 1 - Math.exp(-dt * 3); idle.t += dt;
     if (mode !== 'intro') {
-      if (mode === 'podium') { const z = city.z0 + 14; wantL.set(-4.6, 1.6, z); wantP.set(-4.6 + Math.sin(idle.t * .25) * 2, 4.8, z + 17); }
+      if (mode === 'podium') { const z = city.z0 + 14; const s = innerWidth > 900 ? -4.4 : 0; wantL.set(s, 3.4, z); wantP.set(s + Math.sin(idle.t * .25) * 1.5, 4.8, z + 25.5); beams.forEach((m, i) => { m.rotation.z = Math.sin(T * .9 + i * 1.6) * .45; }); if (!calm && idle.t > rain) { rain = idle.t + 1.6; burst(V(-5 + Math.random() * 12, 11, city.z0 + 14 + Math.random() * 3), { n: 80, color: FW, speed: [1, 5], life: 5, size: .3, g: 2.4, add: false, drag: 1.1 }); } }
       else if (view != null && groups[view]) { const g = groups[view].position; wantL.set(g.x, g.y + .8, g.z - 1.5); wantP.set(g.x * .93, g.y + 7, g.z + 11.5); }
       else if (F) { wantL.set(F.position.x * .8, F.position.y - 1.6, F.position.z - 3); wantP.set(F.position.x * .7, F.position.y + 13, F.position.z + 16); }
       else if (!city) { wantL.set(0, 2, 0); wantP.set(Math.sin(idle.t * .1) * 10, 16, 40); }
       else { wantL.copy(homeL); wantP.copy(homeP); if (!calm) { wantP.x += Math.sin(idle.t * .15) * 2; } }
       cam.position.lerp(wantP, k); look.lerp(wantL, k); cam.lookAt(look);
     }
-    if (city) { city.tick.forEach(f => f(T)); for (const f in city.alleyGlow) city.alleyGlow[f].color.set('#ff3d71').multiplyScalar(fork && +f === fork.pos ? 1.4 + Math.sin(T * 7) * .8 : 1); }
+    if (city) { city.tick.forEach(f => f(T)); if (!simple) city.lifeTick.forEach(f => f(T)); for (const f in city.alleyGlow) city.alleyGlow[f].color.set('#ff3d71').multiplyScalar(fork && +f === fork.pos ? 1.4 + Math.sin(T * 7) * .8 : 1); }
     groups.forEach((g, i) => { const on = mode !== 'podium' && (view === i || fork?.ti === i || turnI === i); g.userData.arrow.visible = on; g.userData.arrow.position.y = 3.9 + Math.sin(T * 4) * .25; g.userData.arrow.rotation.y = T * 2; g.userData.ring.scale.setScalar(on ? 1.15 + Math.sin(T * 5) * .08 : 1); });
     const big = view != null || F || mode ? 1 : 1.3;
     for (const id in heads) { const h = heads[id], on = id === activeId, u = h.userData, party = mode === 'podium' ? groups[u.ti].position.y > 1.8 : cheerI === u.ti && performance.now() < cheerT; h.position.y = u.home.y + (calm ? 0 : Math.abs(Math.sin(T * (party ? 8 : on ? 5 : 2.2) + u.seed)) * (party ? .6 : on ? .35 : .07)); u.arm.rotation.z = party ? -.15 + Math.sin(T * 12 + u.seed) * .35 : -.5 - Math.max(0, Math.sin(T * .9 + u.seed * 3)) * .5; h.scale.setScalar(THREE.MathUtils.lerp(h.scale.x, (on ? 1.4 : 1) * big, k)); }
     for (let i = bursts.length; i--;) { const b = bursts[i]; b.life -= dt; const a = b.p.geometry.attributes.position; b.vel.forEach((v, j) => { v.y -= b.g * dt; v.multiplyScalar(1 - dt * b.drag); a.setXYZ(j, a.getX(j) + v.x * dt, a.getY(j) + v.y * dt, a.getZ(j) + v.z * dt); }); a.needsUpdate = true; b.p.material.opacity = Math.max(0, Math.min(1, b.life / b.max * 1.6)); if (b.life <= 0) { scene.remove(b.p); b.p.geometry.dispose(); b.p.material.dispose(); bursts.splice(i, 1); } }
+    if (!simple && (odd ^= 1)) renderer.shadowMap.needsUpdate = true; // shadows at half rate look the same and cost half
     composer.render();
   });
   let turnI = -1;
   const setPot = n => city?.pots.forEach(p => p.forEach((m, i) => { m.visible = i < n; }));
-  return { setBoard, setPot, setFork, setTeams, sync, move, rollDie, fireworks, confetti, cheer, podium, clearPodium, intro, setTurn: i => { turnI = i; }, hideDie: () => { die.visible = false; }, setActive: id => { activeId = id; }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, ratio }) };
+  function setSimple(v) { simple = v; key.castShadow = !v; bloom.enabled = !v; ratio = Math.min(devicePixelRatio, v ? 1 : 1.5); if (city) city.life.visible = !v; resize(); }
+  return { setSimple, setBoard, setPot, setFork, setTeams, sync, move, rollDie, fireworks, confetti, cheer, podium, clearPodium, intro, setTurn: i => { turnI = i; }, hideDie: () => { die.visible = false; }, setActive: id => { activeId = id; }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, ratio }) };
 }
